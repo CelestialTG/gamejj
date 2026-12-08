@@ -10,6 +10,7 @@ public partial class PlayerController : CharacterBody2D
     private Sprite2D _sprite = null!;
     private float _animationClock;
     private float _terrainSpeedMultiplier = 1.0f;
+    private bool _movementLocked;
     private int _facingRow; // down, left, right, up
 
     public override void _Ready()
@@ -23,8 +24,21 @@ public partial class PlayerController : CharacterBody2D
         _terrainSpeedMultiplier = slowed ? 0.48f : 1.0f;
     }
 
+    public void SetMovementLocked(bool locked)
+    {
+        _movementLocked = locked;
+        if (locked) Velocity = Vector2.Zero;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
+        if (_movementLocked)
+        {
+            Velocity = Vector2.Zero;
+            UpdateAnimation((float)delta, false, false);
+            return;
+        }
+
         Vector2 direction = Vector2.Zero;
         if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) direction.X -= 1;
         if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) direction.X += 1;

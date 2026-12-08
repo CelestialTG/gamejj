@@ -34,6 +34,11 @@ public partial class World : Node2D
     private PlayerController _player = null!;
     private CameraZoom _camera = null!;
     private Label _status = null!;
+    private Label _debugLabel = null!;
+    private MapOverlay _mapOverlay = null!;
+    private bool _mapOpen;
+    private bool _debugVisible = true;
+    private float _debugUpdateClock;
     private bool _insideHouse;
     private bool _inBush;
     private int _currentHouse;
@@ -82,6 +87,7 @@ public partial class World : Node2D
         BuildCollisions();
         BuildInteriorCollisions();
         BuildHud();
+        BuildMapOverlay();
         _camera.SetMapBounds(-HalfWidth, HalfWidth, -HalfHeight, HalfHeight);
         QueueRedraw();
     }
@@ -92,23 +98,50 @@ public partial class World : Node2D
         _player.SetBushSlow(_inBush);
 
         if (_insideHouse)
-        {
             _status.Text = $"{_houses[_currentHouse].Name}  ·  E у двери — выйти";
-            return;
+        else
+        {
+            int nearbyHouse = GetNearbyHouse();
+            if (nearbyHouse >= 0)
+                _status.Text = $"{_houses[nearbyHouse].Name}  ·  нажми E, чтобы войти";
+            else if (_inBush)
+                _status.Text = "Густой куст замедляет движение";
+            else
+                _status.Text = "Луга, леса и каменистые холмы — исследуй долину";
         }
 
-        int nearbyHouse = GetNearbyHouse();
-        if (nearbyHouse >= 0)
-            _status.Text = $"{_houses[nearbyHouse].Name}  ·  нажми E, чтобы войти";
-        else if (_inBush)
-            _status.Text = "Густой куст замедляет движение";
-        else
-            _status.Text = "Луга, леса и каменистые холмы — исследуй долину";
+        if (_mapOpen)
+            _mapOverlay.UpdatePlayer(_player.GlobalPosition, _insideHouse);
+
+        _debugUpdateClock += (float)delta;
+        if (_debugUpdateClock >= 0.2f)
+        {
+            _debugUpdateClock = 0;
+            UpdateDebugInfo();
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.E)
+        if (@event is not InputEventKey key || !key.Pressed || key.Echo) return;
+
+        if (key.Keycode == Key.G)
+        {
+            SetMapOpen(!_mapOpen);
+            return;
+        }
+        if (key.Keycode == Key.Escape && _mapOpen)
+        {
+            SetMapOpen(false);
+            return;
+        }
+        if (key.Keycode == Key.F3)
+        {
+            _debugVisible = !_debugVisible;
+            _debugLabel.Visible = _debugVisible;
+            return;
+        }
+        if (key.Keycode == Key.E && !_mapOpen)
             TryInteractWithHouse();
     }
 
@@ -662,7 +695,7 @@ public partial class World : Node2D
         stack.AddChild(title);
         var controls = new Label
         {
-            Text = "WASD / стрелки — идти     Shift — бежать\nКолесо / + и − — масштаб     E — войти / выйти",
+            Text = "WASD / стрелки — идти   Shift — бег\nКолесо / +/− — зум   E — двери\nG — карта   F3 — отладка",
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         controls.AddThemeColorOverride("font_color", new Color("#d5dfcf"));
@@ -673,6 +706,93 @@ public partial class World : Node2D
         _status.AddThemeFontSizeOverride("font_size", 12);
         stack.AddChild(_status);
         layer.AddChild(panel);
+
+        var debugPanel = new PanelContainer
+        {
+            AnchorLeft = 1,
+            AnchorRight = 1,
+            OffsetLeft = -334,
+            OffsetRight = -16,
+            OffsetTop = 16,
+            OffsetBottom = 177,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        debugPanel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.035f, 0.05f, 0.045f, 0.88f),
+            CornerRadiusTopLeft = 7,
+            CornerRadiusTopRight = 7,
+            CornerRadiusBottomLeft = 7,
+            CornerRadiusBottomRight = 7,
+            ContentMarginLeft = 11,
+            ContentMarginTop = 8,
+            ContentMarginRight = 11,
+            ContentMarginBottom = 8
+        });
+        var debugStack = new VBoxContainer();
+        debugStack.AddThemeConstantOverride("separation", 2);
+        var debugTitle = new Label { Text = "DEBUG  ·  F3 скрыть", MouseFilter = Control.MouseFilterEnum.Ignore };
+        debugTitle.AddThemeColorOverride("font_color", new Color("#b9df93"));
+        debugTitle.AddThemeFontSizeOverride("font_size", 12);
+        debugStack.AddChild(debugTitle);
+        _debugLabel = new Label { Text = "Сбор статистики…", MouseFilter = Control.MouseFilterEnum.Ignore };
+        _debugLabel.AddThemeColorOverride("font_color", new Color("#e0e6dc"));
+        _debugLabel.AddThemeFontSizeOverride("font_size", 11);
+        debugStack.AddChild(_debugLabel);
+        debugPanel.AddChild(debugStack);
+        layer.AddChild(debugPanel);
+    }
+
+    private void BuildMapOverlay()
+    {
+        var mapLayer = new CanvasLayer { Name = "MapLayer", Layer = 20 };
+        _mapOverlay = new MapOverlay { Name = "MapOverlay", Visible = false };
+        mapLayer.AddChild(_mapOverlay);
+        AddChild(mapLayer);
+    }
+
+    private void SetMapOpen(bool open)
+    {
+        _mapOpen = open;
+        _mapOverlay.Visible = open;
+        _player.SetMovementLocked(open);
+        if (open)
+        {
+            _player.Velocity = Vector2.Zero;
+            _mapOverlay.UpdatePlayer(_player.GlobalPosition, _insideHouse);
+        }
+    }
+
+    private void UpdateDebugInfo()
+    {
+        float fps = Engine.GetFramesPerSecond();
+        float processMs = Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0f;
+        float physicsMs = Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000.0f;
+        float drawCalls = Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
+        float objects = Performance.GetMonitor(Performance.Monitor.ObjectCount);
+        float memoryMb = OS.GetStaticMemoryUsage() / (1024.0f * 1024.0f);
+        float frameMs = fps > 0 ? 1000.0f / fps : 0;
+        float speedMultiplier = _inBush ? 0.48f : 1.0f;
+        string mode = _insideHouse ? "в доме" : _mapOpen ? "карта" : "исследование";
+
+        _debugLabel.Text =
+            $"FPS {fps:0}  ·  кадр {frameMs:0.0} ms\n" +
+            $"Процесс {processMs:0.00} ms  ·  физика {physicsMs:0.00} ms\n" +
+            $"RAM {memoryMb:0.0} MB  ·  объекты {objects:0}  ·  узлы {GetTree().GetNodeCount()}\n" +
+            $"Draw calls {drawCalls:0}  ·  zoom {_camera.Zoom.X:0.00}x\n" +
+            $"Игрок {_player.GlobalPosition.X:0}, {_player.GlobalPosition.Y:0}  ·  {GetBiomeName(_player.GlobalPosition)}\n" +
+            $"Состояние: {mode}  ·  скорость x{speedMultiplier:0.00}";
+    }
+
+    private string GetBiomeName(Vector2 position)
+    {
+        if (_insideHouse) return _houses[_currentHouse].Name;
+        if (position.DistanceTo(PondCenter) < 150) return "пруд";
+        if (position.Y < -385) return "горный хребет";
+        if (position.X < -480) return "лес";
+        if (position.X > 340 && position.Y > 180) return "степь";
+        if (position.Y > 300 && position.X > -300 && position.X < 360) return "цветочная поляна";
+        return "луг";
     }
 
     private bool IsPlayerInBush()
