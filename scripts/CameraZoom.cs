@@ -44,11 +44,12 @@ public partial class CameraZoom : Camera2D
 
         if (@event is InputEventKey key && key.Pressed && !key.Echo)
         {
-            if (key.Keycode == Key.Equal || key.Keycode == Key.KpAdd)
+            Key pressedKey = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
+            if (pressedKey == Key.Equal || pressedKey == Key.KpAdd)
                 ChangeZoom(ZoomStep);
-            else if (key.Keycode == Key.Minus || key.Keycode == Key.KpSubtract)
+            else if (pressedKey == Key.Minus || pressedKey == Key.KpSubtract)
                 ChangeZoom(1.0f / ZoomStep);
-            else if (key.Keycode == Key.Key0)
+            else if (pressedKey == Key.Key0)
                 _targetZoom = new Vector2(2.5f, 2.5f);
         }
     }

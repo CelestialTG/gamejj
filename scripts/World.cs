@@ -42,6 +42,7 @@ public partial class World : Node2D
     private bool _insideHouse;
     private bool _inBush;
     private int _currentHouse;
+    private int _mapSeed;
 
     private enum PropKind { Tree, Bush, Flowers, Rock, TallGrass, Mountain }
 
@@ -111,7 +112,7 @@ public partial class World : Node2D
         }
 
         if (_mapOpen)
-            _mapOverlay.UpdatePlayer(_player.GlobalPosition, _insideHouse);
+            _mapOverlay.UpdatePlayer(GetMapMarkerPosition(), _insideHouse);
 
         _debugUpdateClock += (float)delta;
         if (_debugUpdateClock >= 0.2f)
@@ -124,24 +125,25 @@ public partial class World : Node2D
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event is not InputEventKey key || !key.Pressed || key.Echo) return;
+        Key pressedKey = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
 
-        if (key.Keycode == Key.G)
+        if (pressedKey == Key.G)
         {
             SetMapOpen(!_mapOpen);
             return;
         }
-        if (key.Keycode == Key.Escape && _mapOpen)
+        if (pressedKey == Key.Escape && _mapOpen)
         {
             SetMapOpen(false);
             return;
         }
-        if (key.Keycode == Key.F3)
+        if (pressedKey == Key.F3)
         {
             _debugVisible = !_debugVisible;
             _debugLabel.Visible = _debugVisible;
             return;
         }
-        if (key.Keycode == Key.E && !_mapOpen)
+        if (pressedKey == Key.E && !_mapOpen)
             TryInteractWithHouse();
     }
 
@@ -176,7 +178,8 @@ public partial class World : Node2D
 
     private void GenerateMap()
     {
-        var random = new Random(20261208);
+        _mapSeed = (int)(DateTime.UtcNow.Ticks & 0x7fffffff);
+        var random = new Random(_mapSeed);
 
         // Forest: tightly grouped trees and oversized undergrowth along the west side.
         for (int cluster = 0; cluster < 16; cluster++)
@@ -239,7 +242,7 @@ public partial class World : Node2D
     {
         if (position.X < -HalfWidth + 30 || position.X > HalfWidth - 30 ||
             position.Y < -HalfHeight + 25 || position.Y > HalfHeight - 25 ||
-            position.Length() < 150 || IsNearHouse(position, 100) || IsNearRoad(position, 44) ||
+            position.Y < -420 || position.Length() < 150 || IsNearHouse(position, 100) || IsNearRoad(position, 44) ||
             position.DistanceTo(PondCenter) < 142)
             return;
 
@@ -252,6 +255,12 @@ public partial class World : Node2D
             PropKind.TallGrass => random.Next(28, 46),
             _ => random.Next(20, 30)
         };
+        foreach (Prop existing in _props)
+        {
+            if (existing.Kind == PropKind.Mountain) continue;
+            float minimumGap = (existing.Size + size) * 0.28f;
+            if (position.DistanceTo(existing.Position) < minimumGap) return;
+        }
         _props.Add(new Prop(position, size, random.Next(0, 4), kind));
     }
 
@@ -546,14 +555,27 @@ public partial class World : Node2D
     {
         Vector2 p = prop.Position;
         float s = prop.Size;
+        Color crown = prop.Variant switch
+        {
+            0 => new Color("#3e7044"),
+            1 => new Color("#477a48"),
+            2 => new Color("#587d43"),
+            _ => new Color("#36705c")
+        };
+        Color highlight = prop.Variant == 2 ? new Color("#9a9b51") : new Color("#6c9851");
         DrawRect(new Rect2(p.X - s * 0.45f, p.Y + s * 0.22f, s * 0.95f, s * 0.5f), new Color(0.25f, 0.35f, 0.23f, 0.45f));
         DrawRect(new Rect2(p.X - 4, p.Y + 2, 9, s * 0.68f), new Color("#795338"));
         DrawRect(new Rect2(p.X - 3, p.Y + 4, 3, s * 0.48f), new Color("#a57448"));
         DrawRect(new Rect2(p.X - s * 0.5f + 4, p.Y - s * 0.42f + 7, s, s * 0.67f), new Color("#365c3c"));
-        DrawRect(new Rect2(p.X - s * 0.52f, p.Y - s * 0.48f, s, s * 0.68f), prop.Variant == 1 ? new Color("#477a48") : new Color("#3e7044"));
-        DrawRect(new Rect2(p.X - s * 0.29f, p.Y - s * 0.62f, s * 0.53f, s * 0.30f), new Color("#5c8b4e"));
+        DrawRect(new Rect2(p.X - s * 0.52f, p.Y - s * 0.48f, s, s * 0.68f), crown);
+        DrawRect(new Rect2(p.X - s * 0.29f, p.Y - s * 0.62f, s * 0.53f, s * 0.30f), highlight);
         DrawRect(new Rect2(p.X - s * 0.32f, p.Y - s * 0.20f, 6, 5), new Color("#79a457"));
-        DrawRect(new Rect2(p.X + s * 0.20f, p.Y - s * 0.38f, 5, 5), new Color("#72964f"));
+        DrawRect(new Rect2(p.X + s * 0.20f, p.Y - s * 0.38f, 5, 5), prop.Variant == 3 ? new Color("#89ae5e") : highlight);
+        if (prop.Variant == 2)
+        {
+            DrawRect(new Rect2(p.X - s * 0.12f, p.Y - s * 0.34f, 4, 4), new Color("#ce8b76"));
+            DrawRect(new Rect2(p.X + s * 0.12f, p.Y - s * 0.08f, 4, 4), new Color("#ce8b76"));
+        }
     }
 
     private void DrawBush(Prop prop)
@@ -759,7 +781,7 @@ public partial class World : Node2D
         if (open)
         {
             _player.Velocity = Vector2.Zero;
-            _mapOverlay.UpdatePlayer(_player.GlobalPosition, _insideHouse);
+            _mapOverlay.UpdatePlayer(GetMapMarkerPosition(), _insideHouse);
         }
     }
 
@@ -781,7 +803,8 @@ public partial class World : Node2D
             $"RAM {memoryMb:0.0} MB  ·  объекты {objects:0}  ·  узлы {GetTree().GetNodeCount()}\n" +
             $"Draw calls {drawCalls:0}  ·  zoom {_camera.Zoom.X:0.00}x\n" +
             $"Игрок {_player.GlobalPosition.X:0}, {_player.GlobalPosition.Y:0}  ·  {GetBiomeName(_player.GlobalPosition)}\n" +
-            $"Состояние: {mode}  ·  скорость x{speedMultiplier:0.00}";
+            $"Состояние: {mode}  ·  скорость x{speedMultiplier:0.00}\n" +
+            $"Seed карты: {_mapSeed}";
         Color fpsColor = fps >= 55 ? new Color("#b9df93") : fps >= 30 ? new Color("#f1d477") : new Color("#ed9289");
         _debugLabel.AddThemeColorOverride("font_color", fpsColor);
     }
@@ -795,6 +818,11 @@ public partial class World : Node2D
         if (position.X > 340 && position.Y > 180) return "степь";
         if (position.Y > 300 && position.X > -300 && position.X < 360) return "цветочная поляна";
         return "луг";
+    }
+
+    private Vector2 GetMapMarkerPosition()
+    {
+        return _insideHouse ? _houses[_currentHouse].DoorPosition : _player.GlobalPosition;
     }
 
     private bool IsPlayerInBush()
