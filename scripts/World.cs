@@ -782,6 +782,8 @@ public partial class World : Node2D
             $"Draw calls {drawCalls:0}  ·  zoom {_camera.Zoom.X:0.00}x\n" +
             $"Игрок {_player.GlobalPosition.X:0}, {_player.GlobalPosition.Y:0}  ·  {GetBiomeName(_player.GlobalPosition)}\n" +
             $"Состояние: {mode}  ·  скорость x{speedMultiplier:0.00}";
+        Color fpsColor = fps >= 55 ? new Color("#b9df93") : fps >= 30 ? new Color("#f1d477") : new Color("#ed9289");
+        _debugLabel.AddThemeColorOverride("font_color", fpsColor);
     }
 
     private string GetBiomeName(Vector2 position)

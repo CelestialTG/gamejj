@@ -6,6 +6,7 @@ public partial class MapOverlay : Control
     private const float HalfHeight = 560.0f;
     private Vector2 _playerPosition;
     private bool _insideHouse;
+    private bool _hasPlayerState;
 
     public override void _Ready()
     {
@@ -15,6 +16,8 @@ public partial class MapOverlay : Control
 
     public void UpdatePlayer(Vector2 position, bool insideHouse)
     {
+        if (_hasPlayerState && _playerPosition == position && _insideHouse == insideHouse) return;
+        _hasPlayerState = true;
         _playerPosition = position;
         _insideHouse = insideHouse;
         QueueRedraw();
@@ -22,7 +25,7 @@ public partial class MapOverlay : Control
 
     public override void _Draw()
     {
-        Vector2 screen = GetRect().Size;
+        Vector2 screen = Size;
         if (screen.X < 100 || screen.Y < 100) screen = GetViewportRect().Size;
         DrawRect(new Rect2(Vector2.Zero, screen), new Color(0.035f, 0.05f, 0.045f, 0.91f));
 
@@ -36,7 +39,13 @@ public partial class MapOverlay : Control
         DrawString(ThemeDB.FallbackFont, panel.Position + new Vector2(22, 32), "КАРТА ДОЛИНЫ", HorizontalAlignment.Left, -1, 20, new Color("#f4e5b8"));
         DrawString(ThemeDB.FallbackFont, panel.Position + new Vector2(panel.Size.X - 205, 31), "G / ESC — закрыть", HorizontalAlignment.Left, -1, 13, new Color("#d0d9c7"));
 
-        var mapRect = new Rect2(panel.Position + new Vector2(20, 50), new Vector2(panel.Size.X - 40, panel.Size.Y - 112));
+        float availableWidth = panel.Size.X - 40;
+        float availableHeight = panel.Size.Y - 112;
+        float mapWidth = Mathf.Min(availableWidth, availableHeight * (HalfWidth / HalfHeight));
+        float mapHeight = mapWidth * (HalfHeight / HalfWidth);
+        var mapRect = new Rect2(
+            panel.Position + new Vector2((panel.Size.X - mapWidth) * 0.5f, 50 + (availableHeight - mapHeight) * 0.5f),
+            new Vector2(mapWidth, mapHeight));
         DrawRect(new Rect2(mapRect.Position - new Vector2(3, 3), mapRect.Size + new Vector2(6, 6)), new Color("#18231b"));
         DrawMap(mapRect);
 
