@@ -14,6 +14,19 @@ public partial class CameraZoom : Camera2D
         _targetZoom = Zoom;
     }
 
+    public void SetMapBounds(float left, float right, float top, float bottom)
+    {
+        LimitLeft = Mathf.RoundToInt(left);
+        LimitRight = Mathf.RoundToInt(right);
+        LimitTop = Mathf.RoundToInt(top);
+        LimitBottom = Mathf.RoundToInt(bottom);
+    }
+
+    public void SnapToTarget()
+    {
+        ResetSmoothing();
+    }
+
     public override void _Process(double delta)
     {
         Zoom = Zoom.Lerp(_targetZoom, 1.0f - Mathf.Exp(-Smoothness * (float)delta));

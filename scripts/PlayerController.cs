@@ -4,8 +4,8 @@ public partial class PlayerController : CharacterBody2D
 {
     private const int FrameWidth = 24;
     private const int FrameHeight = 32;
-    private const float WalkSpeed = 150.0f;
-    private const float RunSpeed = 270.0f;
+    private const float WalkSpeed = 82.0f;
+    private const float RunSpeed = 145.0f;
 
     private Sprite2D _sprite = null!;
     private float _animationClock;
@@ -52,7 +52,7 @@ public partial class PlayerController : CharacterBody2D
         else
         {
             _animationClock += delta;
-            int phase = (int)(_animationClock / (running ? 0.105f : 0.16f)) % 4;
+            int phase = (int)(_animationClock / (running ? 0.16f : 0.23f)) % 4;
             frame = (running ? 5 : 1) + phase;
         }
 
