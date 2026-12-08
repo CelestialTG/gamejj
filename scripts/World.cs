@@ -766,11 +766,11 @@ public partial class World : Node2D
     private void UpdateDebugInfo()
     {
         float fps = Engine.GetFramesPerSecond();
-        float processMs = Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0f;
-        float physicsMs = Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000.0f;
-        float drawCalls = Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
-        float objects = Performance.GetMonitor(Performance.Monitor.ObjectCount);
-        float memoryMb = OS.GetStaticMemoryUsage() / (1024.0f * 1024.0f);
+        double processMs = Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0;
+        double physicsMs = Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000.0;
+        double drawCalls = Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
+        double objects = Performance.GetMonitor(Performance.Monitor.ObjectCount);
+        double memoryMb = OS.GetStaticMemoryUsage() / (1024.0 * 1024.0);
         float frameMs = fps > 0 ? 1000.0f / fps : 0;
         float speedMultiplier = _inBush ? 0.48f : 1.0f;
         string mode = _insideHouse ? "в доме" : _mapOpen ? "карта" : "исследование";
