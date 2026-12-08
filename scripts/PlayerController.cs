@@ -9,12 +9,18 @@ public partial class PlayerController : CharacterBody2D
 
     private Sprite2D _sprite = null!;
     private float _animationClock;
+    private float _terrainSpeedMultiplier = 1.0f;
     private int _facingRow; // down, left, right, up
 
     public override void _Ready()
     {
         _sprite = GetNode<Sprite2D>("Sprite2D");
         SetPhysicsProcess(true);
+    }
+
+    public void SetBushSlow(bool slowed)
+    {
+        _terrainSpeedMultiplier = slowed ? 0.48f : 1.0f;
     }
 
     public override void _PhysicsProcess(double delta)
@@ -36,7 +42,7 @@ public partial class PlayerController : CharacterBody2D
                 _facingRow = direction.Y < 0 ? 3 : 0;
         }
 
-        Velocity = direction * (running ? RunSpeed : WalkSpeed);
+        Velocity = direction * (running ? RunSpeed : WalkSpeed) * _terrainSpeedMultiplier;
         MoveAndSlide();
         UpdateAnimation((float)delta, direction.LengthSquared() > 0, running);
     }
