@@ -43,7 +43,7 @@ public final class CustomTabPlugin extends JavaPlugin {
         modules = new ModuleRegistry(getLogger());
         modules.register(new TabModule(this, tabConfigService, updateBus, configService.current().update().intervalTicks()));
         modules.register(new AnimationModule(this));
-        modules.register(new PackModule(this, configService.current().resourcePack().assets().toBudget()));
+        modules.register(new PackModule(this, configService.current().resourcePack().assets().toBudget(), configService::current));
         modules.register(new PresetModule(this));
 
         modules.enableAll(this::isModuleEnabled);

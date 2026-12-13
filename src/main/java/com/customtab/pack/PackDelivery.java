@@ -29,6 +29,9 @@ public final class PackDelivery {
     private final Method sendMethod;
     private final boolean sendAvailable;
 
+    private volatile String lastSha1;
+    private volatile String lastSendError;
+
     /** Player-side state of the pack. */
     public enum Status {
         NOT_SENT,
@@ -47,11 +50,7 @@ public final class PackDelivery {
                     if (!method.getName().equals(candidate)) {
                         continue;
                     }
-                    Class<?>[] parameters = method.getParameterTypes();
-                    boolean simple = parameters.length >= 2
-                            && parameters[0] == UUID.class
-                            && parameters[1] == String.class;
-                    if (simple) {
+                    if (acceptsUrlAndHash(method.getParameterTypes())) {
                         resolved = method;
                         break;
                     }
@@ -69,6 +68,27 @@ public final class PackDelivery {
             logger.warning("This server's API has no resource pack send method; "
                     + "images will fall back to text labels.");
         }
+    }
+
+    /**
+     * True when the parameter list can carry a pack URL and its hash.
+     *
+     * <p>Paper has used both {@code (String, String)} and {@code (UUID, String, String)} shapes, and
+     * a modern build may take {@code (URI, Object)} instead. Matching on "a string for the URL and a
+     * string for the hash" instead of an exact signature is what keeps this working across versions
+     * without a compile-time dependency on a method that may not exist.
+     */
+    private static boolean acceptsUrlAndHash(Class<?>[] parameters) {
+        int strings = 0;
+        boolean uri = false;
+        for (Class<?> type : parameters) {
+            if (type == String.class) {
+                strings++;
+            } else if (type == java.net.URI.class) {
+                uri = true;
+            }
+        }
+        return uri ? parameters.length >= 1 : strings >= 2;
     }
 
     public boolean isSendAvailable() {
@@ -90,16 +110,21 @@ public final class PackDelivery {
         }
         status.put(player.getUniqueId(), Status.SENT);
         try {
+            lastSha1 = sha1;
             UUID packId = UUID.randomUUID();
             Object[] args = buildArguments(sendMethod, packId, url.value(), sha1, prompt);
             Object result = sendMethod.invoke(player, args);
+            // Modern Paper returns the id it will report in the status event; older overloads return
+            // void, in which case the random id is used and the mismatch is tolerated by onStatus.
             if (result instanceof UUID id) {
                 pending.put(id, player.getUniqueId());
             } else {
                 pending.put(packId, player.getUniqueId());
             }
+            lastSendError = null;
         } catch (ReflectiveOperationException | RuntimeException e) {
             status.put(player.getUniqueId(), Status.FAILED);
+            lastSendError = e.getClass().getSimpleName() + ": " + e.getMessage();
             logger.warning("Could not send resource pack to " + player.getName() + ": " + e);
         }
     }
@@ -139,10 +164,32 @@ public final class PackDelivery {
         return args;
     }
 
-    /** Called from the resource pack status listener (main thread). */
+    /**
+     * Called from the resource pack status listener (main thread).
+     *
+     * <p>The pack id is informational: some server builds report their own id (the one we generated
+     * is only used when the send method returns void), and a player may receive a pack from another
+     * plugin. So the id is used to attribute the event when possible, but the player's status is
+     * always updated — a stale id must not leave a player stuck in {@code SENT} forever.
+     */
     public void onStatus(UUID packId, UUID playerId, Status newStatus) {
-        pending.remove(packId);
+        UUID owner = pending.remove(packId);
+        if (owner != null && !owner.equals(playerId)) {
+            // The event names a pack that was sent to somebody else: ignore it, do not corrupt state.
+            logger.fine("Ignoring resource pack status for a different player");
+            return;
+        }
         status.put(playerId, newStatus);
+    }
+
+    /** Last send failure, for {@code /customtab pack status}; {@code null} after a success. */
+    public String lastSendError() {
+        return lastSendError;
+    }
+
+    /** Hash of the pack that was last offered, for diagnostics. */
+    public String lastSha1() {
+        return lastSha1;
     }
 
     public Status statusOf(UUID playerId) {
@@ -155,5 +202,6 @@ public final class PackDelivery {
 
     public void forget(UUID playerId) {
         status.remove(playerId);
+        pending.values().removeIf(playerId::equals);
     }
 }

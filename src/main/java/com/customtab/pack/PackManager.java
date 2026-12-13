@@ -16,7 +16,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
@@ -62,7 +61,7 @@ public final class PackManager {
         thread.setDaemon(true);
         return thread;
     });
-    private final AtomicLong versionCounter = new AtomicLong();
+    private final PackVersions versions;
 
     private volatile PackResult lastResult;
     private volatile String lastError;
@@ -73,6 +72,9 @@ public final class PackManager {
         this.budget = Objects.requireNonNull(budget, "budget");
         this.logger = Objects.requireNonNull(logger, "logger");
         this.importer = new ImageImporter(budget);
+        // Version numbers must survive a restart: a rebuild after restart continues the sequence
+        // instead of overwriting pack-1.zip, so clients see a new hash and re-download.
+        this.versions = new PackVersions(versionsDirectory, PackVersions.DEFAULT_KEEP, logger);
     }
 
     public Path imagesDirectory() {
@@ -181,6 +183,7 @@ public final class PackManager {
         String sha1 = PackFilesystem.sha1(target);
         PackResult result = new PackResult(target, sha1, version, codes,
                 maxCellHeight(scaled), List.copyOf(warnings));
+        versions.published(new PackVersion(version, target, sha1, Files.size(target)));
         lastResult = result;
         lastError = null;
         logger.info("Resource pack built: " + target.getFileName() + " (" + sha1
@@ -233,7 +236,12 @@ public final class PackManager {
     }
 
     private long nextVersion() {
-        return versionCounter.incrementAndGet();
+        return versions.nextVersion();
+    }
+
+    /** Published pack history, newest first. */
+    public PackVersions versions() {
+        return versions;
     }
 
     public Optional<PackResult> lastResult() {

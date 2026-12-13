@@ -30,7 +30,7 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             List.of("info", "modules", "reload", "validate", "diagnose", "performance", "preview",
                     "image", "pack", "anim", "preset");
     private static final List<String> IMAGE_SUBCOMMANDS = List.of("list", "build");
-    private static final List<String> PACK_SUBCOMMANDS = List.of("build", "status");
+    private static final List<String> PACK_SUBCOMMANDS = List.of("build", "status", "list", "use", "send");
 
     private final CustomTabPlugin plugin;
 
@@ -288,7 +288,69 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
                 }, () -> sender.sendMessage(Component.text(" - not built yet", NamedTextColor.YELLOW)));
                 manager.lastError().ifPresent(error ->
                         sender.sendMessage(Component.text(" - last error: " + error, NamedTextColor.RED)));
+                manager.versions().current().ifPresent(version ->
+                        sender.sendMessage(Component.text(" - current: " + version.describe(), NamedTextColor.GRAY)));
+                // External hosting: syntactic validation is offline, reachability runs on a worker.
+                var rootConfig = plugin.configService().current().resourcePack();
+                var host = packModule.get().externalHost();
+                if (host != null) {
+                    if (rootConfig.hosting().equals("external")) {
+                        var check = host.last();
+                        sender.sendMessage(Component.text(" - external host: " + check.state()
+                                + " (" + check.detail() + ")", NamedTextColor.GRAY));
+                        host.checkAsync(rootConfig.external()).thenAccept(result -> sender.sendMessage(
+                                Component.text(PREFIX + "External host check: " + result.state()
+                                        + " (" + result.detail() + ")", result.ok()
+                                        ? NamedTextColor.GREEN : NamedTextColor.YELLOW)));
+                    } else {
+                        sender.sendMessage(Component.text(" - hosting: builtin (public URL is Q1)",
+                                NamedTextColor.GRAY));
+                    }
+                }
             }
+            case "list" -> {
+                var manager = packModule.get().manager();
+                if (manager == null) {
+                    sender.sendMessage(Component.text(PREFIX + "Pack manager is not started.", NamedTextColor.RED));
+                    return;
+                }
+                var history = manager.versions().list();
+                if (history.isEmpty()) {
+                    sender.sendMessage(Component.text(PREFIX + "No pack versions yet. Run /customtab pack build.",
+                            NamedTextColor.YELLOW));
+                    return;
+                }
+                long current = manager.versions().current().map(com.customtab.pack.PackVersion::version).orElse(-1L);
+                sender.sendMessage(Component.text(PREFIX + "Pack versions (newest first):", NamedTextColor.AQUA));
+                for (var version : history) {
+                    sender.sendMessage(Component.text(" - " + version.describe()
+                            + (version.version() == current ? "  <- current" : ""), NamedTextColor.GRAY));
+                }
+            }
+            case "use" -> {
+                var manager = packModule.get().manager();
+                if (manager == null || args.length < 3) {
+                    sender.sendMessage(Component.text(PREFIX + "Usage: /customtab pack use <version>",
+                            NamedTextColor.GRAY));
+                    return;
+                }
+                long version;
+                try {
+                    version = Long.parseLong(args[2]);
+                } catch (NumberFormatException e) {
+                    sender.sendMessage(Component.text(PREFIX + "Not a version number: " + args[2],
+                            NamedTextColor.RED));
+                    return;
+                }
+                if (manager.versions().select(version)) {
+                    sender.sendMessage(Component.text(PREFIX + "Current pack is now v" + version
+                            + "; players get it on their next join or /customtab pack send.", NamedTextColor.GREEN));
+                } else {
+                    sender.sendMessage(Component.text(PREFIX + "No published pack v" + version,
+                            NamedTextColor.RED));
+                }
+            }
+            case "send" -> sendPack(sender, args);
             case "build" -> {
                 sender.sendMessage(Component.text(PREFIX + "Building resource pack...", NamedTextColor.GRAY));
                 packModule.get().rebuild(result -> plugin.getServer().getScheduler().runTask(plugin, () -> {
@@ -306,6 +368,73 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             default -> sender.sendMessage(Component.text(PREFIX + "Usage: /customtab pack <build|status>",
                     NamedTextColor.GRAY));
         }
+    }
+
+    /**
+     * Delivers the current pack to one player or to everybody.
+     *
+     * <p>The URL comes from configuration: an external host is fully usable today, while the builtin
+     * host needs a public address (Q1). Failing loudly with the reason is better than a silent
+     * no-op, so the admin learns exactly what is missing.
+     */
+    private void sendPack(CommandSender sender, String[] args) {
+        var module = packModule();
+        if (module.isEmpty() || module.get().manager() == null) {
+            sender.sendMessage(Component.text(PREFIX + "Pack module is not running.", NamedTextColor.RED));
+            return;
+        }
+        if (!module.get().deliveryHooked() || module.get().delivery() == null) {
+            sender.sendMessage(Component.text(PREFIX + "Delivery is unavailable: "
+                    + module.get().deliveryNote(), NamedTextColor.RED));
+            return;
+        }
+        var current = module.get().manager().versions().current();
+        if (current.isEmpty()) {
+            sender.sendMessage(Component.text(PREFIX + "No pack built yet: /customtab pack build",
+                    NamedTextColor.YELLOW));
+            return;
+        }
+        var resourcePack = plugin.configService().current().resourcePack();
+        if (!resourcePack.enabled()) {
+            sender.sendMessage(Component.text(PREFIX + "Resource pack is disabled in config.yml "
+                    + "(resource-pack.enabled: false)", NamedTextColor.YELLOW));
+            return;
+        }
+        var resolved = module.get().resolveUrl(resourcePack);
+        if (resolved.isEmpty()) {
+            String missing = resourcePack.hosting().equals("external")
+                    ? "resource-pack.external.url is empty or not an http(s) URL"
+                    : "the builtin host needs a public URL: set resource-pack.builtin.public-url "
+                      + "or use hosting: external";
+            sender.sendMessage(Component.text(PREFIX + missing, NamedTextColor.YELLOW));
+            return;
+        }
+        com.customtab.hosting.PackUrl url = resolved.get();
+        var delivery = module.get().delivery();
+        boolean prompt = resourcePack.delivery().prompt();
+        boolean required = resourcePack.delivery().required();
+        if (args.length < 3 || args[2].equalsIgnoreCase("all")) {
+            int sent = 0;
+            for (org.bukkit.entity.Player player : plugin.getServer().getOnlinePlayers()) {
+                if (module.get().sendTo(player, url, required, prompt)) {
+                    sent++;
+                }
+            }
+            sender.sendMessage(Component.text(PREFIX + "Pack v" + current.get().version()
+                    + " sent to " + sent + " player(s)" + (required ? " (required)" : " (optional)")
+                    + ", status: " + (module.get().deliveryHooked() ? "tracked" : "unknown"),
+                    NamedTextColor.GREEN));
+            return;
+        }
+        org.bukkit.entity.Player target = plugin.getServer().getPlayerExact(args[2]);
+        if (target == null) {
+            sender.sendMessage(Component.text(PREFIX + "Player not online: " + args[2], NamedTextColor.RED));
+            return;
+        }
+        module.get().sendTo(target, url, required, prompt);
+        sender.sendMessage(Component.text(PREFIX + "Pack v" + current.get().version() + " sent to "
+                + target.getName() + ", status: " + delivery.statusOf(target.getUniqueId()),
+                NamedTextColor.GREEN));
     }
 
     private void animations(CommandSender sender, String[] args) {
@@ -488,6 +617,16 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
                 case "preset" -> matches(List.of("list", "apply", "restore"), args[1]);
                 default -> List.of();
             };
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("pack") && args[1].equalsIgnoreCase("use")) {
+            var module = packModule();
+            if (module.isEmpty() || module.get().manager() == null) {
+                return List.of();
+            }
+            return module.get().manager().versions().list().stream()
+                    .map(version -> Long.toString(version.version()))
+                    .filter(version -> version.startsWith(args[2]))
+                    .toList();
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("preset")) {
             var module = plugin.modules().find("presets")
