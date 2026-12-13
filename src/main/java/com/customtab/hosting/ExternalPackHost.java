@@ -12,7 +12,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.logging.Logger;
 
-import com.customtab.config.RootConfig;
+import com.customtab.config.RootConfig.ResourcePack.External;
 
 /**
  * Validation for an externally hosted pack (2.10): the operator uploads the ZIP somewhere and gives
@@ -78,7 +78,7 @@ public final class ExternalPackHost {
     }
 
     /** Syntactic validation, no IO: called on every load and reload. */
-    public static Check validate(RootConfig.External config) {
+    public static Check validate(External config) {
         if (config.url().isBlank()) {
             return Check.misconfigured("resource-pack.external.url is empty");
         }
@@ -102,7 +102,7 @@ public final class ExternalPackHost {
      * Starts a HEAD request on the worker; the future completes with the result. Called on load,
      * on reload and by {@code /customtab pack status} when the admin asks.
      */
-    public CompletableFuture<Check> checkAsync(RootConfig.External config) {
+    public CompletableFuture<Check> checkAsync(External config) {
         Check syntactic = validate(config);
         if (syntactic.state() == State.MISCONFIGURED) {
             last = syntactic;

@@ -22,13 +22,20 @@ for f in files:
     text = f.read_text()
     m = re.search(r"package\s+([\w.]+);", text)
     pkg = m.group(1) if m else ""
-    for typ in re.findall(r"(?:public\s+|final\s+|abstract\s+|sealed\s+)*(?:class|interface|enum|record)\s+(\w+)", text):
+    # Every type declared in the file, in declaration order. A file may nest types arbitrarily deep
+    # (RootConfig -> ResourcePack -> External), and all of them are importable by their dotted path,
+    # so they are all recorded under the package.
+    declared = re.findall(
+        r"(?:public\s+|private\s+|protected\s+|static\s+|final\s+|abstract\s+|sealed\s+|non-sealed\s+)*"
+        r"(?:class|interface|enum|record)\s+(\w+)", text)
+    for typ in declared:
         known.add(pkg + "." + typ)
-        # Nested types are importable as Outer.Inner; the registry must know them too, otherwise a
-        # legal `import a.b.Outer.Inner;` is reported as a bad import.
-        for nested in re.findall(r"(?:public\s+|private\s+|static\s+|final\s+)*(?:class|interface|enum|record)\s+(\w+)", text):
+        for nested in declared:
             if nested != typ:
                 known.add(pkg + "." + typ + "." + nested)
+                for deep in declared:
+                    if deep not in (typ, nested):
+                        known.add(pkg + "." + typ + "." + nested + "." + deep)
 
 for f in files:
     text = f.read_text()
