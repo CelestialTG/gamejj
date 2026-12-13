@@ -2,16 +2,38 @@
 # Changes are applied only after validation. If the new file is invalid,
 # the previous working configuration stays active (see /customtab reload).
 
-config-version: 1
+config-version: 2
 
 modules:
   tab: true
-  # image, animation, scoreboard, bossbar, nametags, diagnostics are
-  # introduced in later stages; switching an unknown module on/off has no effect.
+  pack: true
 
 update:
   # How often TAB components are re-rendered, in ticks (20 ticks = 1 second).
   interval-ticks: 20
+
+resource-pack:
+  enabled: false
+  # builtin: the plugin serves the built ZIP itself (needs a reachable public URL);
+  # external: you host the ZIP and provide url + sha1.
+  hosting: builtin
+  builtin:
+    port: 8765
+    public-url: ""
+  external:
+    url: ""
+    sha1: auto
+  delivery:
+    prompt: true
+    required: false
+    send-on-join: true
+  assets:
+    max-source-bytes: 8388608
+    max-source-size: 2048
+    max-glyph-height: 64
+    max-glyphs-per-image: 4000
+    max-glyphs-total: 6000
+    target-scale: 2
 
 diagnostics:
   log-validation: true

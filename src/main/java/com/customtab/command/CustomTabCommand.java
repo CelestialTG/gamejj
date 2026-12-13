@@ -27,7 +27,10 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
 
     private static final String PREFIX = "[CustomTAB] ";
     private static final List<String> SUBCOMMANDS =
-            List.of("info", "modules", "reload", "validate", "diagnose", "performance", "preview");
+            List.of("info", "modules", "reload", "validate", "diagnose", "performance", "preview",
+                    "image", "pack");
+    private static final List<String> IMAGE_SUBCOMMANDS = List.of("list", "build");
+    private static final List<String> PACK_SUBCOMMANDS = List.of("build", "status");
 
     private final CustomTabPlugin plugin;
 
@@ -50,6 +53,8 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             case "diagnose" -> diagnose(sender);
             case "performance" -> performance(sender);
             case "preview" -> preview(sender);
+            case "image" -> image(sender, args);
+            case "pack" -> pack(sender, args);
             default -> {
                 sender.sendMessage(Component.text(PREFIX + "Unknown subcommand: " + args[0], NamedTextColor.RED));
                 sendHelp(sender);
@@ -180,6 +185,94 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void image(CommandSender sender, String[] args) {
+        if (!has(sender, "customtab.images")) {
+            return;
+        }
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "list";
+        var packModule = packModule();
+        if (packModule.isEmpty()) {
+            sender.sendMessage(Component.text(PREFIX + "Pack module is not running.", NamedTextColor.RED));
+            return;
+        }
+        switch (action) {
+            case "list" -> {
+                var manager = packModule.get().manager();
+                if (manager == null) {
+                    sender.sendMessage(Component.text(PREFIX + "Pack manager is not started.", NamedTextColor.RED));
+                    return;
+                }
+                var result = manager.lastResult();
+                if (result.isEmpty()) {
+                    sender.sendMessage(Component.text(PREFIX + "No pack built yet. Put PNG files into "
+                            + manager.imagesDirectory() + " and run /customtab pack build.",
+                            NamedTextColor.YELLOW));
+                    return;
+                }
+                sender.sendMessage(Component.text(PREFIX + "Images in the current pack:", NamedTextColor.AQUA));
+                result.get().images().forEach((name, codes) ->
+                        sender.sendMessage(Component.text(" - " + name + ": " + codes.size() + " glyphs",
+                                NamedTextColor.GRAY)));
+            }
+            case "build" -> pack(sender, new String[]{"pack", "build"});
+            default -> sender.sendMessage(Component.text(PREFIX + "Usage: /customtab image <list|build>",
+                    NamedTextColor.GRAY));
+        }
+    }
+
+    private void pack(CommandSender sender, String[] args) {
+        if (!has(sender, "customtab.pack")) {
+            return;
+        }
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "status";
+        var packModule = packModule();
+        if (packModule.isEmpty()) {
+            sender.sendMessage(Component.text(PREFIX + "Pack module is not running.", NamedTextColor.RED));
+            return;
+        }
+        switch (action) {
+            case "status" -> {
+                var manager = packModule.get().manager();
+                String hosting = plugin.configService().current().resourcePack().hosting();
+                sender.sendMessage(Component.text(PREFIX + "Resource pack: " + hosting, NamedTextColor.AQUA));
+                if (manager == null) {
+                    sender.sendMessage(Component.text(" - manager: not started", NamedTextColor.RED));
+                    return;
+                }
+                manager.lastResult().ifPresentOrElse(result -> {
+                    sender.sendMessage(Component.text(" - version: " + result.version(), NamedTextColor.GRAY));
+                    sender.sendMessage(Component.text(" - sha1: " + result.sha1(), NamedTextColor.GRAY));
+                    sender.sendMessage(Component.text(" - file: " + result.file().getFileName(), NamedTextColor.GRAY));
+                    sender.sendMessage(Component.text(" - images: " + result.images().size(), NamedTextColor.GRAY));
+                }, () -> sender.sendMessage(Component.text(" - not built yet", NamedTextColor.YELLOW)));
+                manager.lastError().ifPresent(error ->
+                        sender.sendMessage(Component.text(" - last error: " + error, NamedTextColor.RED)));
+            }
+            case "build" -> {
+                sender.sendMessage(Component.text(PREFIX + "Building resource pack...", NamedTextColor.GRAY));
+                packModule.get().rebuild(result -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+                    if (result.ok()) {
+                        sender.sendMessage(Component.text(PREFIX + "Pack v" + result.result().version()
+                                + " built (" + result.result().sha1() + ")", NamedTextColor.GREEN));
+                        result.result().warnings().forEach(warning ->
+                                sender.sendMessage(Component.text(" - " + warning, NamedTextColor.YELLOW)));
+                    } else {
+                        sender.sendMessage(Component.text(PREFIX + "Pack build failed: " + result.error(),
+                                NamedTextColor.RED));
+                    }
+                }));
+            }
+            default -> sender.sendMessage(Component.text(PREFIX + "Usage: /customtab pack <build|status>",
+                    NamedTextColor.GRAY));
+        }
+    }
+
+    private java.util.Optional<com.customtab.pack.PackModule> packModule() {
+        return plugin.modules().find("pack")
+                .filter(com.customtab.pack.PackModule.class::isInstance)
+                .map(com.customtab.pack.PackModule.class::cast);
+    }
+
     private boolean has(CommandSender sender, String permission) {
         if (sender.hasPermission(permission)) {
             return true;
@@ -204,14 +297,25 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length != 1) {
-            return List.of();
+        if (args.length == 1) {
+            return matches(SUBCOMMANDS, args[0]);
         }
-        String prefix = args[0].toLowerCase(Locale.ROOT);
+        if (args.length == 2) {
+            return switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "image" -> matches(IMAGE_SUBCOMMANDS, args[1]);
+                case "pack" -> matches(PACK_SUBCOMMANDS, args[1]);
+                default -> List.of();
+            };
+        }
+        return List.of();
+    }
+
+    private static List<String> matches(List<String> options, String prefix) {
+        String lower = prefix.toLowerCase(Locale.ROOT);
         List<String> result = new ArrayList<>();
-        for (String sub : SUBCOMMANDS) {
-            if (sub.startsWith(prefix)) {
-                result.add(sub);
+        for (String option : options) {
+            if (option.startsWith(lower)) {
+                result.add(option);
             }
         }
         return result;

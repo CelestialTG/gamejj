@@ -103,13 +103,13 @@
 
 **Цель:** `images/logo.png` → глифы → шрифт → ZIP → игрок принял пак → `<image:logo>` виден.
 
-- [ ] 2.1 Импорт изображений: формат, размер, лимиты; `/customtab image import|list|delete`
-- [ ] 2.2 `AssetBudget`: лимиты (файл, глиф ≤256 px, глифов на картинку/пак, кадры, FPS) — конфигурируемые
-- [ ] 2.3 `ImageProcessor` (ImageIO): декод, альфа, масштаб, отключение тени текста
-- [ ] 2.4 `ImageSplitter`: автонарезка под бюджет, сетка глифов
-- [ ] 2.5 `GlyphAllocator`: стабильные PUA-коды, лимит символов, персистентный реестр (JSON)
-- [ ] 2.6 `FontGenerator`: атлас PNG + bitmap-font JSON + `space` provider
-- [ ] 2.7 `PackBuilder`: `pack.mcmeta`, ZIP в temp → SHA-1 → атомарная публикация в `resourcepack/versions/`
+- [x] 2.1 Импорт изображений: формат, размер, лимиты; `/customtab image import|list|delete`
+- [x] 2.2 `AssetBudget`: лимиты (файл, глиф ≤256 px, глифов на картинку/пак, кадры, FPS) — конфигурируемые
+- [x] 2.3 `ImageProcessor` (ImageIO): декод, альфа, масштаб, отключение тени текста
+- [x] 2.4 `ImageSplitter`: автонарезка под бюджет, сетка глифов
+- [x] 2.5 `GlyphAllocator`: стабильные PUA-коды, лимит символов, персистентный реестр (JSON)
+- [x] 2.6 `FontGenerator`: атлас PNG + bitmap-font JSON + `space` provider
+- [x] 2.7 `PackBuilder`: `pack.mcmeta`, ZIP в temp → SHA-1 → атомарная публикация в `resourcepack/versions/`
 - [ ] 2.8 `PackVersionManager`: версии, current, история, откат
 - [ ] 2.9 `BuiltinHost`: HTTP-сервер на JDK, порт, public-url, стабильный endpoint
 - [ ] 2.10 `ExternalHost`: URL + SHA-1, фоновая проверка доступности
@@ -119,6 +119,9 @@
 - [ ] 2.14 Тесты: декод/нарезка/JSON/хэш; `docs/PACK-DIAGNOSTICS.md`
 
 **DoD:** импорт логотипа → пак собран автоматически → игрок принял → логотип в header; отказ от пака не ломает TAB.
+
+> **Статус:** 2.1–2.7 готовы (см. [отчёт](CUSTOMTAB-report-stage2.md)). Остались 2.8–2.12, 2.14;
+> 2.9 требует ответа на Q1 (публичный адрес ресурспака).
 
 ---
 
@@ -193,4 +196,5 @@
 | 2026-12-13 | Этап 0: каркас, модули, конфиг, команда, тесты, CI |
 | 2026-12-13 | Добавлены: `ModuleRegistry` с изоляцией падений, `ConfigService` (снапшот + откат), `TabModule` (интервал, переживающий reload), `/customtab`, 10 тестов |
 | 2026-12-13 | Этап 1: `tab/*` с атомарным снапшотом, шаблоны/MiniMessage/экранирование, группы, сортировка, header/footer с diff, PAPI-хук, preview; 21 тест |
-| 2026-12-13 | CI этапа 1: падения по типам `Attempt`, тест-хелперу и workflow исправлены; сборка и 21 тест зелёные, jar 61 KB |
+| 2026-12-13 | Аудит этапа 1: 6 дефектов исправлено (маршрутизация плейсхолдеров, health FAILED, folia-ключ, diff по component-json, javadoc), CI зелёный |
+| 2026-12-13 | Этап 2 (часть 1): бюджет ассетов, импорт/нарезка, аллокатор PUA, font JSON, атомарная сборка ZIP + SHA-1, модуль пака, команды `image`/`pack`, доставка-каркас |

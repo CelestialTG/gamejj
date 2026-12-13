@@ -142,8 +142,8 @@ src/test/java/com/customtab/    core/, config/, render/, tab/
 | Этап | Статус | Отчёт |
 |---|---|---|
 | 0 — Каркас | ✅ закрыт (CI зелёный, jar собирается) | — |
-| 1 — Core TAB | ✅ header/footer, группы, шаблоны, reload, preview, 21 тест, CI зелёный | `docs/CUSTOMTAB-report-stage1.md` |
-| 2 — Image & Pack | ⏳ не начат | — |
+| 1 — Core TAB | ✅ + аудит: 6 дефектов исправлено, CI зелёный | `docs/CUSTOMTAB-audit-stage1.md` |
+| 2 — Image & Pack | 🔄 2.1–2.7 готовы (пак собирается, ZIP+SHA-1, команды) | `docs/CUSTOMTAB-report-stage2.md` |
 | 3 — Анимации/пресеты | ⏳ не начат | — |
 | 4 — Scoreboard/BossBar/Nametags | ⏳ не начат | — |
 | 5 — Диагностика/профайлер/API | ⏳ не начат | — |

@@ -9,6 +9,7 @@ import com.customtab.config.ConfigService;
 import com.customtab.config.RootConfig;
 import com.customtab.config.TabConfigService;
 import com.customtab.core.ModuleRegistry;
+import com.customtab.pack.PackModule;
 import com.customtab.tab.TabModule;
 
 /**
@@ -32,6 +33,7 @@ public final class CustomTabPlugin extends JavaPlugin {
 
         modules = new ModuleRegistry(getLogger());
         modules.register(new TabModule(this, tabConfigService, configService.current().update().intervalTicks()));
+        modules.register(new PackModule(this, configService.current().resourcePack().assets().toBudget()));
 
         modules.enableAll(this::isModuleEnabled);
 

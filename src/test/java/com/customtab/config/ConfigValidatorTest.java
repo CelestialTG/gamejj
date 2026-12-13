@@ -56,6 +56,38 @@ class ConfigValidatorTest {
     }
 
     @Test
+    void parsesResourcePackSection() {
+        Map<String, Object> raw = new LinkedHashMap<>();
+        raw.put("config-version", RootConfig.CURRENT_VERSION);
+        raw.put("resource-pack", Map.of(
+                "enabled", true,
+                "hosting", "external",
+                "external", Map.of("url", "https://pack.example.com/ct.zip", "sha1", "auto"),
+                "delivery", Map.of("required", true, "prompt", false),
+                "assets", Map.of("max-glyph-height", 32, "target-scale", 1)));
+
+        RootConfig config = ConfigValidator.parse(raw);
+
+        assertTrue(config.resourcePack().enabled());
+        assertEquals("external", config.resourcePack().hosting());
+        assertTrue(config.resourcePack().delivery().required());
+        assertEquals(32, config.resourcePack().assets().maxGlyphHeight());
+        assertEquals(1, config.resourcePack().assets().targetScale());
+    }
+
+    @Test
+    void rejectsBadHostingAndSha1() {
+        Map<String, Object> raw = new LinkedHashMap<>();
+        raw.put("resource-pack", Map.of(
+                "hosting", "carrier-pigeon",
+                "external", Map.of("sha1", "not-a-hash")));
+
+        ConfigException e = assertThrows(ConfigException.class, () -> ConfigValidator.parse(raw));
+        assertTrue(e.getMessage().contains("hosting"), e.getMessage());
+        assertTrue(e.getMessage().contains("sha1"), e.getMessage());
+    }
+
+    @Test
     void rejectsNewerConfigVersion() {
         Map<String, Object> raw = new LinkedHashMap<>();
         raw.put("config-version", RootConfig.CURRENT_VERSION + 1);
