@@ -24,6 +24,7 @@ npm run start
 - `src/config/donate.ts` — цены, привилегии, их возможности и кейсы.
 - `src/config/social.ts` — Telegram-ссылки и редактируемые списки новостей и TikTok-видео.
 - `public/images/moonlit-winter.jpg` — оригинальная иллюстрация главного экрана.
+- `public/images/mcicons/` — выбранные Minecraft-спрайты из проекта [MCicons](https://github.com/iMumd/mcicons), использованные в рангах и кейсах. Источник, состав и ограничения лицензии: `ASSET-NOTICE-MCICONS.md`.
 
 Управление сайтом и сервера раздельное: `mooneclips.millida.host` — игровой адрес, а публичный домен сайта нужно указать отдельно через `NEXT_PUBLIC_SITE_URL` (см. `.env.example`). Без домена sitemap и robots используют текущий адрес запроса.
 

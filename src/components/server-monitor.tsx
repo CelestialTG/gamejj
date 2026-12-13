@@ -52,7 +52,7 @@ export function ServerMonitor() {
   return <section className="section status-section" id="status" aria-labelledby="status-title">
     <div className="container">
       <div className="section-heading status-heading">
-        <div><span className="eyebrow">СОСТОЯНИЕ МИРА</span><h2 id="status-title">Серверный <span className="text-ice">радар</span></h2></div>
+        <div><span className="eyebrow">Проверка сервера</span><h2 id="status-title">Серверный <span className="text-ice">радар</span></h2></div>
         <p>Данные запрашиваются у Minecraft Status API. Автообновление каждые 45 секунд.</p>
       </div>
       <div className="monitor-shell">
@@ -62,13 +62,13 @@ export function ServerMonitor() {
         <div className="monitor-main">
           <div className={`status-state state-${state}`} aria-live="polite"><span className="state-indicator">{stateIcon}</span><div><strong>{stateLabel}</strong><span>{state === "online" ? "Подключение отвечает" : state === "offline" ? "API подтвердил недоступность" : state === "checking" ? "Получаем свежие данные" : "Не удалось подтвердить состояние"}</span></div></div>
           <div className="monitor-stats">
-            <div className="monitor-stat"><Users size={17} /><span>ИГРОКИ</span><strong>{data?.playersOnline == null ? "—" : <>{data.playersOnline}<small> / {data.playersMax ?? "—"}</small></>}</strong></div>
-            <div className="monitor-stat"><Gamepad2 size={17} /><span>ВЕРСИЯ</span><strong className="stat-text">{data?.version ?? "—"}</strong></div>
-            <div className="monitor-stat"><Gauge size={17} /><span>ОТКЛИК</span><strong>{data?.latency == null ? "—" : <>{Math.round(data.latency)}<small> мс</small></>}</strong></div>
+            <div className="monitor-stat"><Users size={17} /><span>Игроки</span><strong>{data?.playersOnline == null ? "—" : <>{data.playersOnline}<small> / {data.playersMax ?? "—"}</small></>}</strong></div>
+            <div className="monitor-stat"><Gamepad2 size={17} /><span>Версия</span><strong className="stat-text">{data?.version ?? "—"}</strong></div>
+            <div className="monitor-stat"><Gauge size={17} /><span>Отклик</span><strong>{data?.latency == null ? "—" : <>{Math.round(data.latency)}<small> мс</small></>}</strong></div>
           </div>
         </div>
         <div className="monitor-bottom"><span><Clock3 size={14} /> Проверено: {load === "checking" ? "проверяем…" : since(lastSuccessAt)}</span><CopyIpButton compact /></div>
-        {data?.motd && <div className="server-motd"><span>MOTD</span><p>{data.motd}</p></div>}
+        {data?.motd && <div className="server-motd"><span>Сообщение сервера</span><p>{data.motd}</p></div>}
         {error && <p className="monitor-message" role="status">{error}</p>}
       </div>
       <p className="status-footnote">Статус «Нет данных» означает, что мониторинг не получил ответ; он не равен подтверждённому офлайн-статусу сервера.</p>
