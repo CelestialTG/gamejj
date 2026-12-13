@@ -1,0 +1,8 @@
+# Survival preset groups
+moderator:
+  priority: 80
+  permission: "rank.moderator"
+  prefix: "<aqua>MOD</aqua> "
+player:
+  priority: 10
+  prefix: "<gray>PLAYER</gray> "

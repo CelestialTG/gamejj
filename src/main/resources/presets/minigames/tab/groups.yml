@@ -1,0 +1,8 @@
+# Minigames preset groups
+admin:
+  priority: 90
+  permission: "rank.admin"
+  prefix: "<red>ADMIN</red> "
+player:
+  priority: 10
+  prefix: "<gray>PLAYER</gray> "

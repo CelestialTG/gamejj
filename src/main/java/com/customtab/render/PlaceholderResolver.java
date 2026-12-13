@@ -38,6 +38,35 @@ public interface PlaceholderResolver {
         }
     }
 
+    /**
+     * Built-in {@code %anim:id%} support.
+     *
+     * <p>Animations are computed once per tick and cached, so this resolver stays cheap even when
+     * the same template is rendered for many players. An unknown animation renders as literal text
+     * so a typo is visible to the admin instead of silently disappearing.
+     */
+    final class AnimResolver implements PlaceholderResolver {
+
+        private final java.util.function.Function<String, String> frameFor;
+        private final java.util.function.Predicate<String> known;
+
+        public AnimResolver(java.util.function.Predicate<String> known,
+                            java.util.function.Function<String, String> frameFor) {
+            this.known = java.util.Objects.requireNonNull(known, "known");
+            this.frameFor = java.util.Objects.requireNonNull(frameFor, "frameFor");
+        }
+
+        @Override
+        public String resolve(String raw, String plugin) {
+            String prefix = "anim_";
+            if (!"anim".equals(plugin) || !raw.startsWith(prefix) || raw.length() == prefix.length()) {
+                return "%" + raw + "%";
+            }
+            String id = raw.substring(prefix.length());
+            return known.test(id) ? frameFor.apply(id) : "%" + raw + "%";
+        }
+    }
+
     /** Resolver that answers a fixed set of names and defers everything else to a fallback. */
     record Chain(List<PlaceholderResolver> resolvers) implements PlaceholderResolver {
 

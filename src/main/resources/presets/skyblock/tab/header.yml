@@ -1,0 +1,7 @@
+# SkyBlock preset
+enabled: true
+lines:
+  - ""
+  - "<aqua>SKY ISLANDS</aqua>"
+  - "<gray>%server_online% islanders</gray>"
+  - ""

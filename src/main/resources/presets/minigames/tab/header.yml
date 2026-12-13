@@ -1,0 +1,7 @@
+# Minigames preset: animated header
+enabled: true
+lines:
+  - ""
+  - "<gradient:#55AAFF:#AA55FF>%anim_server-name%</gradient>"
+  - "<gray>%server_online% players in queue</gray>"
+  - ""

@@ -1,0 +1,37 @@
+# Animations available in TAB templates as %anim:<id>%.
+#
+# All animations are server-side: the server sends the next frame to the client, no resource pack
+# reload happens per frame. Frames are computed once per tick and shared by every player.
+#
+# interval   ticks between two frames (1 = every tick, 2 = 10 fps, 4 = 5 fps)
+# max-frames cap on frames per cycle; every frame costs traffic on every refresh
+
+moon:
+  type: FRAMES
+  interval: 4
+  frames:
+    - "<gray>◐</gray>"
+    - "<gray>◓</gray>"
+    - "<gray>◑</gray>"
+    - "<gray>◒</gray>"
+
+server-name:
+  type: GRADIENT
+  interval: 2
+  text: "MOON NETWORK"
+  colors:
+    - "#55AAFF"
+    - "#AA55FF"
+    - "#55AAFF"
+
+welcome:
+  type: TYPEWRITER
+  interval: 3
+  text: "Добро пожаловать!"
+
+alert:
+  type: PULSE
+  interval: 6
+  text: "LOW TPS"
+  color-a: "#FF5555"
+  color-b: "#FFAA00"

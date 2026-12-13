@@ -1,0 +1,4 @@
+# Anarchy preset: everyone is equal
+player:
+  priority: 10
+  prefix: ""

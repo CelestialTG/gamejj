@@ -27,7 +27,7 @@ public final class LineTemplate {
     private static final Pattern VALID_PLACEHOLDER = Pattern.compile("[A-Za-z0-9_]+");
     /** Integration prefixes that turn {@code %plugin_name%} into an external placeholder. */
     private static final java.util.Set<String> KNOWN_PLUGIN_PREFIXES =
-            java.util.Set.of("papi", "vault", "luckperms", "miniplaceholders");
+            java.util.Set.of("papi", "vault", "luckperms", "miniplaceholders", "anim");
 
     private final String source;
     private final List<Part> parts;

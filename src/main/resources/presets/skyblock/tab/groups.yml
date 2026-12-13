@@ -1,0 +1,8 @@
+# SkyBlock preset groups
+island_owner:
+  priority: 60
+  permission: "rank.island"
+  prefix: "<aqua>ISLAND</aqua> "
+member:
+  priority: 10
+  prefix: "<gray>MEMBER</gray> "

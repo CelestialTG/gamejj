@@ -28,7 +28,7 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
     private static final String PREFIX = "[CustomTAB] ";
     private static final List<String> SUBCOMMANDS =
             List.of("info", "modules", "reload", "validate", "diagnose", "performance", "preview",
-                    "image", "pack");
+                    "image", "pack", "anim", "preset");
     private static final List<String> IMAGE_SUBCOMMANDS = List.of("list", "build");
     private static final List<String> PACK_SUBCOMMANDS = List.of("build", "status");
 
@@ -55,6 +55,8 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             case "preview" -> preview(sender);
             case "image" -> image(sender, args);
             case "pack" -> pack(sender, args);
+            case "anim" -> animations(sender, args);
+            case "preset" -> presets(sender, args);
             default -> {
                 sender.sendMessage(Component.text(PREFIX + "Unknown subcommand: " + args[0], NamedTextColor.RED));
                 sendHelp(sender);
@@ -272,6 +274,87 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void animations(CommandSender sender, String[] args) {
+        if (!has(sender, "customtab.admin")) {
+            return;
+        }
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "list";
+        var module = plugin.modules().find("animation")
+                .filter(com.customtab.animation.AnimationModule.class::isInstance)
+                .map(com.customtab.animation.AnimationModule.class::cast);
+        if (module.isEmpty()) {
+            sender.sendMessage(Component.text(PREFIX + "Animation module is not running.", NamedTextColor.RED));
+            return;
+        }
+        if (action.equals("reload")) {
+            var attempt = module.get().reload();
+            if (attempt.ok()) {
+                sender.sendMessage(Component.text(PREFIX + "Animations reloaded: " + attempt.count(),
+                        NamedTextColor.GREEN));
+            } else {
+                sender.sendMessage(Component.text(PREFIX + "Animations rejected, previous set stays: "
+                        + attempt.error(), NamedTextColor.RED));
+            }
+            return;
+        }
+        var renderer = module.get().service() == null
+                ? com.customtab.animation.AnimationRenderer.empty()
+                : module.get().service().renderer();
+        sender.sendMessage(Component.text(PREFIX + "Animations (" + renderer.ids().size() + "):",
+                NamedTextColor.AQUA));
+        for (String id : renderer.ids()) {
+            sender.sendMessage(Component.text(" - %anim_" + id + "%  ->  " + renderer.frame(id, 0),
+                    NamedTextColor.GRAY));
+        }
+        sender.sendMessage(Component.text(" /customtab anim reload", NamedTextColor.DARK_GRAY));
+    }
+
+    private void presets(CommandSender sender, String[] args) {
+        if (!has(sender, "customtab.presets")) {
+            return;
+        }
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "list";
+        var module = plugin.modules().find("presets")
+                .filter(com.customtab.preset.PresetModule.class::isInstance)
+                .map(com.customtab.preset.PresetModule.class::cast);
+        if (module.isEmpty() || module.get().service() == null) {
+            sender.sendMessage(Component.text(PREFIX + "Preset module is not running.", NamedTextColor.RED));
+            return;
+        }
+        if (action.equals("list")) {
+            sender.sendMessage(Component.text(PREFIX + "Bundled presets:", NamedTextColor.AQUA));
+            for (String name : module.get().service().bundled()) {
+                sender.sendMessage(Component.text(" - " + name, NamedTextColor.GRAY));
+            }
+            sender.sendMessage(Component.text(" /customtab preset apply <name>", NamedTextColor.DARK_GRAY));
+            return;
+        }
+        if (action.equals("apply")) {
+            if (args.length < 3) {
+                sender.sendMessage(Component.text(PREFIX + "Usage: /customtab preset apply <name>",
+                        NamedTextColor.GRAY));
+                return;
+            }
+            String name = args[2].toLowerCase(Locale.ROOT);
+            sender.sendMessage(Component.text(PREFIX + "Applying preset '" + name + "'...", NamedTextColor.GRAY));
+            module.get().applyAsync(name, result -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (result.ok()) {
+                    plugin.tabConfigService().reloadAndApply();
+                    plugin.modules().find("tab").filter(com.customtab.tab.TabModule.class::isInstance)
+                            .map(com.customtab.tab.TabModule.class::cast)
+                            .ifPresent(com.customtab.tab.TabModule::applyConfig);
+                    sender.sendMessage(Component.text(PREFIX + "Preset applied, backup: " + result.backupDir(),
+                            NamedTextColor.GREEN));
+                } else {
+                    sender.sendMessage(Component.text(PREFIX + "Preset failed: " + result.error(),
+                            NamedTextColor.RED));
+                }
+            }));
+            return;
+        }
+        sender.sendMessage(Component.text(PREFIX + "Usage: /customtab preset <list|apply>", NamedTextColor.GRAY));
+    }
+
     private java.util.Optional<com.customtab.pack.PackModule> packModule() {
         return plugin.modules().find("pack")
                 .filter(com.customtab.pack.PackModule.class::isInstance)
@@ -309,6 +392,8 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             return switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "image" -> matches(IMAGE_SUBCOMMANDS, args[1]);
                 case "pack" -> matches(PACK_SUBCOMMANDS, args[1]);
+                case "anim" -> matches(List.of("list", "reload"), args[1]);
+                case "preset" -> matches(List.of("list", "apply"), args[1]);
                 default -> List.of();
             };
         }

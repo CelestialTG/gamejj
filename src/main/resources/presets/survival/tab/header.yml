@@ -1,0 +1,6 @@
+# Survival preset
+enabled: true
+lines:
+  - ""
+  - "<green>%server_online% survivors online</green>"
+  - ""

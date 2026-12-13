@@ -1,0 +1,66 @@
+package com.customtab.animation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+class AnimationTimelineTest {
+
+    private static AnimationDefinition frames(int interval, int cycle) {
+        return new AnimationDefinition("t", AnimationType.FRAMES,
+                List.of("a", "b", "c", "d"), "", List.of(), "#FFFFFF", "#000000", interval, cycle);
+    }
+
+    @Test
+    void frameAdvancesEveryInterval() {
+        AnimationDefinition definition = frames(2, 4);
+
+        assertEquals(0, AnimationTimeline.frame(definition, 0));
+        assertEquals(0, AnimationTimeline.frame(definition, 1));
+        assertEquals(1, AnimationTimeline.frame(definition, 2));
+        assertEquals(1, AnimationTimeline.frame(definition, 3));
+        assertEquals(2, AnimationTimeline.frame(definition, 4));
+    }
+
+    @Test
+    void frameLoopsAfterCycle() {
+        AnimationDefinition definition = frames(2, 4);
+
+        assertEquals(0, AnimationTimeline.frame(definition, 8));
+        assertEquals(1, AnimationTimeline.frame(definition, 10));
+    }
+
+    @Test
+    void negativeTickIsHandled() {
+        assertEquals(1, AnimationTimeline.frame(frames(2, 4), -2));
+    }
+
+    @Test
+    void typewriterRevealsThenHoldsThenRestarts() {
+        String text = "abcd";        // length 4
+        int cycle = 6;               // 4 reveal + 2 hold
+
+        assertEquals(1, AnimationTimeline.revealedChars(text, cycle, 1));
+        assertEquals(4, AnimationTimeline.revealedChars(text, cycle, 4));
+        assertEquals(4, AnimationTimeline.revealedChars(text, cycle, 5));
+        assertEquals(0, AnimationTimeline.revealedChars(text, cycle, 6));
+    }
+
+    @Test
+    void gradientOffsetSweepsTextLength() {
+        assertEquals(0, AnimationTimeline.gradientOffset(24, 0, 12));
+        assertEquals(12, AnimationTimeline.gradientOffset(24, 24, 12));
+        assertEquals(6, AnimationTimeline.gradientOffset(24, 12, 12));
+    }
+
+    @Test
+    void pulseAlternatesEachFrame() {
+        assertTrue(AnimationTimeline.pulseOn(0));
+        assertFalse(AnimationTimeline.pulseOn(1));
+        assertTrue(AnimationTimeline.pulseOn(2));
+    }
+}

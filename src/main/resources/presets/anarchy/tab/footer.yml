@@ -1,0 +1,6 @@
+# Anarchy preset
+enabled: true
+lines:
+  - ""
+  - "<dark_gray>%server_online% online</dark_gray>"
+  - ""

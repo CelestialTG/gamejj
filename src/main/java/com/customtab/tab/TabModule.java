@@ -14,6 +14,7 @@ import com.customtab.config.TabConfigService;
 import com.customtab.core.AbstractModule;
 import com.customtab.core.ModuleHealth;
 import com.customtab.image.GlyphRenderer;
+import com.customtab.render.PlaceholderResolver;
 import com.customtab.integrations.PlaceholderApiHook;
 
 /**
@@ -38,12 +39,22 @@ public final class TabModule extends AbstractModule implements Listener {
     private HeaderFooterEngine engine;
     private PlaceholderApiHook placeholders;
     private java.util.function.Supplier<GlyphRenderer> glyphSource = GlyphRenderer::empty;
+    private java.util.function.Supplier<PlaceholderResolver> animationResolver =
+            () -> (raw, plugin_) -> "%" + raw + "%";
 
     public TabModule(JavaPlugin plugin, TabConfigService configService, int initialIntervalTicks) {
         super(ID, "TAB Engine", Objects.requireNonNull(plugin, "plugin").getLogger());
         this.plugin = plugin;
         this.configService = Objects.requireNonNull(configService, "configService");
         this.intervalTicks = Math.max(1, initialIntervalTicks);
+    }
+
+    /** Animation module injects its resolver here; absent means literal placeholder text. */
+    public void animationResolver(java.util.function.Supplier<PlaceholderResolver> source) {
+        this.animationResolver = java.util.Objects.requireNonNull(source, "source");
+        if (engine != null) {
+            engine.animationResolver(source);
+        }
     }
 
     /** Pack module injects its glyph supplier here; absent means "text fallback". */
@@ -59,6 +70,7 @@ public final class TabModule extends AbstractModule implements Listener {
         placeholders = PlaceholderApiHook.create(plugin.getLogger());
         engine = new HeaderFooterEngine(placeholders, plugin.getLogger());
         engine.glyphSource(glyphSource);
+        engine.animationResolver(animationResolver);
         engine.apply(configService.current());
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         ticker = plugin.getServer().getScheduler()

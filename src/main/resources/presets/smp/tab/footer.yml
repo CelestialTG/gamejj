@@ -1,0 +1,7 @@
+# SMP preset: online count and ping
+enabled: true
+lines:
+  - ""
+  - "<gray>Online: <white>%server_online%</white></gray>"
+  - "<gray>Ping: <white>%player_ping%</white> ms</gray>"
+  - ""

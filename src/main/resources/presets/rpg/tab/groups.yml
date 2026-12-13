@@ -1,0 +1,8 @@
+# RPG preset groups
+gamemaster:
+  priority: 95
+  permission: "rank.gamemaster"
+  prefix: "<light_purple>GM</light_purple> "
+adventurer:
+  priority: 20
+  prefix: "<yellow>ADVENTURER</yellow> "

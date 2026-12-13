@@ -1,0 +1,8 @@
+# SMP preset groups
+owner:
+  priority: 100
+  permission: "rank.owner"
+  prefix: "<gradient:#FF5555:#FFAA00>OWNER</gradient> "
+player:
+  priority: 10
+  prefix: "<gray>PLAYER</gray> "

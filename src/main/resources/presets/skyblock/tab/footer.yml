@@ -1,0 +1,6 @@
+# SkyBlock preset
+enabled: true
+lines:
+  - ""
+  - "<gray>Ping: <white>%player_ping%</white> ms</gray>"
+  - ""

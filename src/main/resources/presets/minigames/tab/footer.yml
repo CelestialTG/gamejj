@@ -1,0 +1,7 @@
+# Minigames preset
+enabled: true
+lines:
+  - ""
+  - "<gray>World: <white>%player_world%</white></gray>"
+  - "<gray>Health: <white>%player_health%</white></gray>"
+  - ""

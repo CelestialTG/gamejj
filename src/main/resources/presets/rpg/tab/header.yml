@@ -1,0 +1,7 @@
+# RPG preset: roleplay flavour
+enabled: true
+lines:
+  - ""
+  - "<gradient:#C9A227:#8B5E34>REALMS OF EMBER</gradient>"
+  - "<dark_gray>A world of quests</dark_gray>"
+  - ""

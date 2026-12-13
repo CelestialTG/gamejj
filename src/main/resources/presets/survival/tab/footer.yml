@@ -1,0 +1,6 @@
+# Survival preset
+enabled: true
+lines:
+  - ""
+  - "<gray>%player_world% | %player_ping% ms</gray>"
+  - ""

@@ -1,0 +1,7 @@
+# RPG preset
+enabled: true
+lines:
+  - ""
+  - "<gold>Health: <white>%player_health%</white></gold>"
+  - "<dark_gray>%player_world%</dark_gray>"
+  - ""

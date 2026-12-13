@@ -43,12 +43,19 @@ public final class HeaderFooterEngine {
 
     private TabConfigValidator.TabConfig config = TabConfigValidator.TabConfig.empty();
     private java.util.function.Supplier<GlyphRenderer> glyphs = GlyphRenderer::empty;
+    private java.util.function.Supplier<PlaceholderResolver> animations =
+            () -> (raw, plugin) -> "%" + raw + "%";
     private long sent;
     private long skipped;
 
     public HeaderFooterEngine(PlaceholderApiHook placeholders, Logger logger) {
         this.placeholders = Objects.requireNonNull(placeholders, "placeholders");
         this.logger = Objects.requireNonNull(logger, "logger");
+    }
+
+    /** Supplies the animation resolver; absent means animations render as literal text. */
+    public void animationResolver(java.util.function.Supplier<PlaceholderResolver> source) {
+        this.animations = java.util.Objects.requireNonNull(source, "source");
     }
 
     /** Supplies the current glyph set (from the pack module); falls back to text when absent. */
@@ -80,7 +87,8 @@ public final class HeaderFooterEngine {
         UUID id = player.getUniqueId();
         PlaceholderResolver context = new PlaceholderResolver.Chain(java.util.List.of(
                 TabContext.forPlayer(player, serverOnline),
-                placeholders.resolverFor(player)));
+                placeholders.resolverFor(player),
+                animations.get()));
 
         // Values are resolved once per player per tick and reused by both sections.
         if (config.header().enabled() && !config.header().lines().isEmpty()) {
@@ -152,7 +160,8 @@ public final class HeaderFooterEngine {
     public Preview preview(Player player, int serverOnline) {
         PlaceholderResolver context = new PlaceholderResolver.Chain(java.util.List.of(
                 TabContext.forPlayer(player, serverOnline),
-                placeholders.resolverFor(player)));
+                placeholders.resolverFor(player),
+                animations.get()));
         String header = config.header().enabled()
                 ? render(config.header().lines(), context) : "(header disabled)";
         String footer = config.footer().enabled()

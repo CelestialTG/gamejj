@@ -9,7 +9,9 @@ import com.customtab.config.ConfigService;
 import com.customtab.config.RootConfig;
 import com.customtab.config.TabConfigService;
 import com.customtab.core.ModuleRegistry;
+import com.customtab.animation.AnimationModule;
 import com.customtab.pack.PackModule;
+import com.customtab.preset.PresetModule;
 import com.customtab.tab.TabModule;
 
 /**
@@ -33,7 +35,9 @@ public final class CustomTabPlugin extends JavaPlugin {
 
         modules = new ModuleRegistry(getLogger());
         modules.register(new TabModule(this, tabConfigService, configService.current().update().intervalTicks()));
+        modules.register(new AnimationModule(this));
         modules.register(new PackModule(this, configService.current().resourcePack().assets().toBudget()));
+        modules.register(new PresetModule(this));
 
         modules.enableAll(this::isModuleEnabled);
 
@@ -42,6 +46,12 @@ public final class CustomTabPlugin extends JavaPlugin {
                 .ifPresent(tab -> modules.find("pack")
                         .filter(PackModule.class::isInstance).map(PackModule.class::cast)
                         .ifPresent(pack -> tab.glyphSource(pack::glyphs)));
+
+        // Animation engine resolves %anim:id%; absent module = literal placeholder text.
+        modules.find("tab").filter(TabModule.class::isInstance).map(TabModule.class::cast)
+                .ifPresent(tab -> modules.find("animation")
+                        .filter(AnimationModule.class::isInstance).map(AnimationModule.class::cast)
+                        .ifPresent(animation -> tab.animationResolver(animation::resolver)));
 
         Objects.requireNonNull(getCommand("customtab"), "customtab command missing from plugin.yml")
                 .setExecutor(new CustomTabCommand(this));

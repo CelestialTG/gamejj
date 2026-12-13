@@ -6,6 +6,7 @@ config-version: 2
 
 modules:
   tab: true
+  animation: true
   pack: true
 
 update:

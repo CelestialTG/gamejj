@@ -1,0 +1,7 @@
+# SMP preset: calm, informative header
+enabled: true
+lines:
+  - ""
+  - "<gradient:#55AAFF:#AA55FF>MOON NETWORK</gradient>"
+  - "<gray>Survival SMP</gray>"
+  - ""
