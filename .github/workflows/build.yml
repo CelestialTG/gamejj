@@ -1,8 +1,9 @@
 name: Build
 
-on:
+"on":
   push:
-    branches: ["**"]
+    branches:
+      - "**"
   pull_request:
   workflow_dispatch:
 
@@ -24,15 +25,8 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Compile
-        run: gradle --no-daemon --console=plain compileJava compileTestJava
-
-      - name: Test
-        if: always()
-        run: gradle --no-daemon --console=plain test || (for f in build/reports/tests/test/index.html; do [ -f "$f" ] && echo "TEST REPORT PRESENT: $f"; done; exit 1)
-
-      - name: Jar
-        run: gradle --no-daemon --console=plain jar
+      - name: Build and test
+        run: gradle --no-daemon --console=plain build
 
       - name: Upload plugin jar
         uses: actions/upload-artifact@v4
