@@ -49,7 +49,7 @@ export function JoinSection() {
       <div className="join-top"><div><span className="eyebrow">Инструкция для Minecraft Java</span><h2 id="join-title">До встречи<br /><span className="text-ice">в игре.</span></h2></div><div className="join-aside"><span className="join-server-icon"><Gamepad2 size={25} /></span><p>Сервер доступен<br />из Minecraft Java Edition</p></div></div>
       <div className="join-content">
         <ol className="join-steps">{steps.map((step, index) => <li key={step}><span className="step-number">0{index + 1}</span><span className="step-text">{step}</span><Check className="step-check" size={16} /></li>)}</ol>
-        <div className="join-connect"><div className="join-connect-art" aria-hidden="true"><div className="pixel-sun" /><div className="pixel-mountain mountain-back" /><div className="pixel-mountain mountain-front" /><div className="pixel-water" /></div><div className="join-connect-copy"><span className="eyebrow">Готов подключиться?</span><strong>{site.ip}</strong><CopyIpButton /></div></div>
+        <div className="join-connect"><div className="join-connect-art" aria-hidden="true"><Image src="/images/moonlit-connect-scene.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 42vw" /></div><div className="join-connect-copy"><span className="eyebrow">Готов подключиться?</span><strong>{site.ip}</strong><CopyIpButton /></div></div>
       </div>
     </div>
   </section>;
