@@ -9,6 +9,7 @@ import com.customtab.config.ConfigService;
 import com.customtab.config.RootConfig;
 import com.customtab.config.TabConfigService;
 import com.customtab.core.ModuleRegistry;
+import com.customtab.core.UpdateBus;
 import com.customtab.animation.AnimationModule;
 import com.customtab.pack.PackModule;
 import com.customtab.preset.PresetModule;
@@ -24,6 +25,8 @@ public final class CustomTabPlugin extends JavaPlugin {
     private ConfigService configService;
     private TabConfigService tabConfigService;
     private ModuleRegistry modules;
+    private UpdateBus updateBus;
+    private org.bukkit.scheduler.BukkitTask ticker;
 
     @Override
     public void onEnable() {
@@ -33,13 +36,19 @@ public final class CustomTabPlugin extends JavaPlugin {
         tabConfigService = new TabConfigService(this);
         tabConfigService.loadInitial();
 
+        // One ticker for every periodic feature: features ask the bus, the bus asks the server.
+        // A failing feature is counted and reported once instead of spamming the console.
+        updateBus = new UpdateBus(line -> getLogger().warning("Update job failed: " + line));
+
         modules = new ModuleRegistry(getLogger());
-        modules.register(new TabModule(this, tabConfigService, configService.current().update().intervalTicks()));
+        modules.register(new TabModule(this, tabConfigService, updateBus, configService.current().update().intervalTicks()));
         modules.register(new AnimationModule(this));
         modules.register(new PackModule(this, configService.current().resourcePack().assets().toBudget()));
         modules.register(new PresetModule(this));
 
         modules.enableAll(this::isModuleEnabled);
+
+        ticker = getServer().getScheduler().runTaskTimer(this, this::tickBus, 1L, 1L);
 
         // Pack engine feeds the TAB renderer with glyph characters; absent pack = text fallback.
         modules.find("tab").filter(TabModule.class::isInstance).map(TabModule.class::cast)
@@ -59,9 +68,24 @@ public final class CustomTabPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (ticker != null) {
+            ticker.cancel();
+            ticker = null;
+        }
         if (modules != null) {
             modules.disableAll();
         }
+    }
+
+    /** One bus tick per server tick; jobs decide whether they are due. */
+    private void tickBus() {
+        if (updateBus != null) {
+            updateBus.tick(getServer().getOnlinePlayers().size());
+        }
+    }
+
+    public UpdateBus updateBus() {
+        return updateBus;
     }
 
     private boolean isModuleEnabled(String moduleId) {

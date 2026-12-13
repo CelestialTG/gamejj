@@ -2,8 +2,6 @@ package com.customtab.tab;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
 
 /**
  * Computes the sort key for a player in the TAB list.
@@ -17,8 +15,6 @@ import java.util.Objects;
  */
 public final class PlayerSorter {
 
-    private static final int PRIORITY_DIGITS = 4;
-
     private PlayerSorter() {
     }
 
@@ -26,11 +22,12 @@ public final class PlayerSorter {
      * @param groupPriority group weight (higher = closer to the top of the list)
      * @param playerName    the player's name; used as the tie-breaker
      * @return a stable, lexicographically sortable key
+     * @deprecated the single implementation lives in {@link SortKey#of(int, String)}; kept as a
+     *             thin delegate so existing call sites and tests keep working.
      */
+    @Deprecated(forRemoval = false)
     public static String sortKey(int groupPriority, String playerName) {
-        Objects.requireNonNull(playerName, "playerName");
-        long weight = Integer.MAX_VALUE - (long) groupPriority;
-        return String.format(Locale.ROOT, "%0" + PRIORITY_DIGITS + "d_%s", weight, playerName.toLowerCase(Locale.ROOT));
+        return SortKey.of(groupPriority, playerName);
     }
 
     /**

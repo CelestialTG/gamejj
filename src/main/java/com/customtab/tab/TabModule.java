@@ -8,11 +8,11 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitTask;
 
 import com.customtab.config.TabConfigService;
 import com.customtab.core.AbstractModule;
 import com.customtab.core.ModuleHealth;
+import com.customtab.core.UpdateBus;
 import com.customtab.image.GlyphRenderer;
 import com.customtab.render.PlaceholderResolver;
 import com.customtab.integrations.PlaceholderApiHook;
@@ -30,10 +30,10 @@ public final class TabModule extends AbstractModule implements Listener {
 
     private final JavaPlugin plugin;
     private final TabConfigService configService;
+    private final com.customtab.core.UpdateBus bus;
 
     private final AtomicBoolean tickErrorLogged = new AtomicBoolean(false);
 
-    private BukkitTask ticker;
     private int intervalTicks;
     private long tickErrors;
     private HeaderFooterEngine engine;
@@ -42,10 +42,12 @@ public final class TabModule extends AbstractModule implements Listener {
     private java.util.function.Supplier<PlaceholderResolver> animationResolver =
             () -> (raw, plugin_) -> "%" + raw + "%";
 
-    public TabModule(JavaPlugin plugin, TabConfigService configService, int initialIntervalTicks) {
+    public TabModule(JavaPlugin plugin, TabConfigService configService, UpdateBus bus,
+                     int initialIntervalTicks) {
         super(ID, "TAB Engine", Objects.requireNonNull(plugin, "plugin").getLogger());
         this.plugin = plugin;
         this.configService = Objects.requireNonNull(configService, "configService");
+        this.bus = Objects.requireNonNull(bus, "bus");
         this.intervalTicks = Math.max(1, initialIntervalTicks);
     }
 
@@ -71,19 +73,16 @@ public final class TabModule extends AbstractModule implements Listener {
         engine = new HeaderFooterEngine(placeholders, plugin.getLogger());
         engine.glyphSource(glyphSource);
         engine.animationResolver(animationResolver);
-        engine.apply(configService.current());
+        engine.apply(configService.current(), configService.layout());
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        ticker = plugin.getServer().getScheduler()
-                .runTaskTimer(plugin, this::tick, 1L, intervalTicks);
+        // The plugin owns the single ticker; this module only declares its period.
+        bus.register(new UpdateBus.Job(ID, intervalTicks, context -> tick()));
     }
 
     @Override
     protected void onDisable() {
-        if (ticker != null) {
-            ticker.cancel();
-            ticker = null;
-        }
         HandlerList.unregisterAll(this);
+        bus.unregister(ID);
     }
 
     /**
@@ -95,15 +94,14 @@ public final class TabModule extends AbstractModule implements Listener {
         String papi = placeholders != null && placeholders.isPresent() ? "PAPI on" : "PAPI off";
         String mode = engine == null ? "off" : engine.diffMode();
         return ModuleHealth.running("interval=" + intervalTicks + "t, " + papi + ", mode=" + mode
-                + ", sent=" + (engine == null ? 0 : engine.sent())
-                + ", skipped=" + (engine == null ? 0 : engine.skipped())
+                + ", " + (engine == null ? "no metrics" : engine.metrics().summary())
                 + (tickErrors > 0 ? ", errors=" + tickErrors : ""));
     }
 
     /** Applies a reloaded TAB configuration set; drops diff state to force one refresh. */
     public void applyConfig() {
         if (engine != null) {
-            engine.apply(configService.current());
+            engine.apply(configService.current(), configService.layout());
         }
     }
 
@@ -114,11 +112,7 @@ public final class TabModule extends AbstractModule implements Listener {
             return;
         }
         intervalTicks = sanitized;
-        if (ticker != null) {
-            ticker.cancel();
-            ticker = plugin.getServer().getScheduler()
-                    .runTaskTimer(plugin, this::tick, 1L, intervalTicks);
-        }
+        bus.setInterval(ID, intervalTicks);
         logger().info("TAB update interval changed to " + intervalTicks + " ticks");
     }
 

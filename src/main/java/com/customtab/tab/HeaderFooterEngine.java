@@ -10,6 +10,8 @@ import java.util.logging.Logger;
 import org.bukkit.entity.Player;
 
 import com.customtab.config.TabConfigValidator;
+import com.customtab.config.TabConfigValidator.Section;
+import com.customtab.core.RenderMetrics;
 import com.customtab.integrations.PlaceholderApiHook;
 import com.customtab.render.Escapes;
 import com.customtab.image.GlyphRenderer;
@@ -42,11 +44,12 @@ public final class HeaderFooterEngine {
     private final AtomicBoolean parseErrorLogged = new AtomicBoolean(false);
 
     private TabConfigValidator.TabConfig config = TabConfigValidator.TabConfig.empty();
+    private Layout layout = Layout.empty();
+    private GroupRegistry groups = new GroupRegistry(java.util.List.of());
     private java.util.function.Supplier<GlyphRenderer> glyphs = GlyphRenderer::empty;
     private java.util.function.Supplier<PlaceholderResolver> animations =
             () -> (raw, plugin) -> "%" + raw + "%";
-    private long sent;
-    private long skipped;
+    private final RenderMetrics metrics = new RenderMetrics();
 
     public HeaderFooterEngine(PlaceholderApiHook placeholders, Logger logger) {
         this.placeholders = Objects.requireNonNull(placeholders, "placeholders");
@@ -64,10 +67,22 @@ public final class HeaderFooterEngine {
     }
 
     /** Swaps in a validated configuration set. Old diff state is dropped to force one refresh. */
-    public void apply(TabConfigValidator.TabConfig newConfig) {
+    public void apply(TabConfigValidator.TabConfig newConfig, Layout newLayout) {
         this.config = Objects.requireNonNull(newConfig, "newConfig");
+        this.layout = Objects.requireNonNull(newLayout, "newLayout");
+        this.groups = GroupRegistry.of(newConfig.groups());
         lastHeader.clear();
         lastFooter.clear();
+    }
+
+    /** The active layout, for commands that show world rules. */
+    public Layout layout() {
+        return layout;
+    }
+
+    /** Group registry built from the current snapshot; {@code groups.yml} is no longer dead weight. */
+    public GroupRegistry groups() {
+        return groups;
     }
 
     /** Updates all online players. Main thread. */
@@ -85,34 +100,45 @@ public final class HeaderFooterEngine {
     /** Updates one player. Main thread. */
     public void update(Player player, int serverOnline) {
         UUID id = player.getUniqueId();
+        String world = player.getWorld().getName();
+        Group group = groups.resolve(player::hasPermission);
         // Animations come first: the PAPI hook answers any placeholder that carries a plugin prefix,
         // and %anim_*% must never be handed to an external expansion.
         PlaceholderResolver context = new PlaceholderResolver.Chain(java.util.List.of(
                 animations.get(),
-                TabContext.forPlayer(player, serverOnline),
+                TabContext.forPlayer(player, serverOnline, group),
                 placeholders.resolverFor(player)));
 
+        Section header = layout.headerFor(world, config.header());
+        Section footer = layout.footerFor(world, config.footer());
         // Values are resolved once per player per tick and reused by both sections.
-        if (config.header().enabled() && !config.header().lines().isEmpty()) {
-            String markup = render(config.header().lines(), context);
-            String key = diffKey(markup);
-            if (!key.equals(lastHeader.get(id))) {
-                lastHeader.put(id, key);
-                send(player, markup, true);
-            } else {
-                skipped++;
-            }
+        if (header.enabled() && !header.lines().isEmpty()) {
+            renderAndSend(player, id, context, header, lastHeader, true);
         }
-        if (config.footer().enabled() && !config.footer().lines().isEmpty()) {
-            String markup = render(config.footer().lines(), context);
-            String key = diffKey(markup);
-            if (!key.equals(lastFooter.get(id))) {
-                lastFooter.put(id, key);
-                send(player, markup, false);
-            } else {
-                skipped++;
-            }
+        if (footer.enabled() && !footer.lines().isEmpty()) {
+            renderAndSend(player, id, context, footer, lastFooter, false);
         }
+    }
+
+    /**
+     * Renders one section, compares it with what the player already has and sends only on change.
+     *
+     * <p>The timing wraps render + compare + send together on purpose: that is the cost the server
+     * actually pays per player per interval, and it is the number {@code /customtab performance}
+     * reports.
+     */
+    private void renderAndSend(Player player, UUID id, PlaceholderResolver context,
+                               Section section, Map<UUID, String> cache,
+                               boolean header) {
+        long started = System.nanoTime();
+        String markup = render(section.lines(), context);
+        String key = diffKey(markup);
+        boolean changed = !key.equals(cache.get(id));
+        if (changed) {
+            cache.put(id, key);
+            send(player, markup, header);
+        }
+        metrics.recordRender(System.nanoTime() - started, changed);
     }
 
     private void send(Player player, String text, boolean header) {
@@ -133,6 +159,7 @@ public final class HeaderFooterEngine {
         try {
             return MiniMessages.parse(text);
         } catch (RuntimeException e) {
+            metrics.recordParseError();
             if (parseErrorLogged.compareAndSet(false, true)) {
                 logger.warning("Invalid MiniMessage in TAB template, showing literal text: " + e.getMessage());
             }
@@ -160,21 +187,30 @@ public final class HeaderFooterEngine {
      * @return header and footer text as the player would see them right now
      */
     public Preview preview(Player player, int serverOnline) {
+        String world = player.getWorld().getName();
+        Group group = groups.resolve(player::hasPermission);
         // Animations come first: the PAPI hook answers any placeholder that carries a plugin prefix,
         // and %anim_*% must never be handed to an external expansion.
         PlaceholderResolver context = new PlaceholderResolver.Chain(java.util.List.of(
                 animations.get(),
-                TabContext.forPlayer(player, serverOnline),
+                TabContext.forPlayer(player, serverOnline, group),
                 placeholders.resolverFor(player)));
-        String header = config.header().enabled()
-                ? render(config.header().lines(), context) : "(header disabled)";
-        String footer = config.footer().enabled()
-                ? render(config.footer().lines(), context) : "(footer disabled)";
-        return new Preview(header, footer);
+        Section headerSection = layout.headerFor(world, config.header());
+        Section footerSection = layout.footerFor(world, config.footer());
+        String header = headerSection.enabled()
+                ? render(headerSection.lines(), context) : "(header disabled)";
+        String footer = footerSection.enabled()
+                ? render(footerSection.lines(), context) : "(footer disabled)";
+        return new Preview(header, footer, world, group.id());
     }
 
-    /** Rendered preview of both sections. */
-    public record Preview(String header, String footer) {
+    /**
+     * Rendered preview of both sections.
+     *
+     * @param world world the preview was rendered for
+     * @param group resolved group id, so the admin sees which prefix applied
+     */
+    public record Preview(String header, String footer, String world, String group) {
     }
 
     /** Forgets a player's diff state (quit, world change). Main thread. */
@@ -188,12 +224,8 @@ public final class HeaderFooterEngine {
         return "component-json";
     }
 
-    public long sent() {
-        return sent;
-    }
-
-    public long skipped() {
-        return skipped;
+    public RenderMetrics metrics() {
+        return metrics;
     }
 
     public TabConfigValidator.TabConfig config() {

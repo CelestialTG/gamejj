@@ -162,12 +162,36 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             return;
         }
         int interval = plugin.configService().current().update().intervalTicks();
+        int online = plugin.getServer().getOnlinePlayers().size();
         sender.sendMessage(Component.text(PREFIX + "Performance", NamedTextColor.AQUA));
-        sender.sendMessage(Component.text(" - update interval: " + interval + " ticks", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text(" - online players: " + plugin.getServer().getOnlinePlayers().size(),
-                NamedTextColor.GRAY));
-        plugin.modules().find("tab").ifPresent(module -> sender.sendMessage(Component.text(" - tab: "
-                + module.health().detail(), NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text(" - update interval: " + interval + " ticks ("
+                + (interval == 0 ? "off" : String.format(java.util.Locale.ROOT, "%.1f", 20.0 / interval)
+                + " updates/s") + ")", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(" - online players: " + online, NamedTextColor.GRAY));
+        // One bus, one ticker: the number of periodic features must not multiply scheduler tasks.
+        if (plugin.updateBus() != null) {
+            sender.sendMessage(Component.text(" - update jobs: " + plugin.updateBus().size()
+                    + " (single ticker)", NamedTextColor.GRAY));
+        }
+        plugin.modules().find("tab").filter(com.customtab.tab.TabModule.class::isInstance)
+                .map(com.customtab.tab.TabModule.class::cast)
+                .ifPresent(tab -> {
+                    sender.sendMessage(Component.text(" - tab: " + tab.health().detail(), NamedTextColor.GRAY));
+                    if (tab.engine() != null) {
+                        var metrics = tab.engine().metrics();
+                        sender.sendMessage(Component.text(" - renders: " + metrics.renders()
+                                + ", sent: " + metrics.sent() + ", skipped: " + metrics.skipped(),
+                                NamedTextColor.GRAY));
+                        sender.sendMessage(Component.text(" - render time: "
+                                + String.format(java.util.Locale.ROOT, "%.2f", metrics.averageMicros())
+                                + " us/render, " + metrics.renderMillis() + " ms total",
+                                NamedTextColor.GRAY));
+                        if (metrics.parseErrors() > 0) {
+                            sender.sendMessage(Component.text(" - parse errors: " + metrics.parseErrors(),
+                                    NamedTextColor.YELLOW));
+                        }
+                    }
+                });
     }
 
     private void preview(CommandSender sender) {
@@ -189,7 +213,9 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
                 plugin.getServer().getOnlinePlayers().size());
         // Rendered through MiniMessage, so the sender sees colours and the frame that is on screen
         // right now instead of the raw markup behind it.
-        sender.sendMessage(Component.text(PREFIX + "Header preview:", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text(PREFIX + "Preview for world '" + preview.world()
+                + "', group '" + preview.group() + "':", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text(PREFIX + "Header:", NamedTextColor.AQUA));
         sendPreviewLines(sender, preview.header());
         sender.sendMessage(Component.text(PREFIX + "Footer preview:", NamedTextColor.AQUA));
         sendPreviewLines(sender, preview.footer());

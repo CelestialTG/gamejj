@@ -1,0 +1,23 @@
+# Per-world overrides for the TAB list, and the sorting switch.
+#
+# A world entry may override only what it needs: header, footer, or both.
+# Matching order: exact world name -> "*" (every other world) -> tab/header.yml + tab/footer.yml.
+#
+# sorting: true  apply group priority to the player-list order (group priority is the sort weight).
+
+sorting: true
+
+worlds: {}
+
+# Example:
+# worlds:
+#   lobby:
+#     header:
+#       enabled: true
+#       lines:
+#         - "<gray>%server_online% players in the lobby</gray>"
+#   "*":
+#     footer:
+#       enabled: true
+#       lines:
+#         - "<dark_gray>%player_world% | %group_id%</dark_gray>"

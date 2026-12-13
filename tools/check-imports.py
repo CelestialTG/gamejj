@@ -24,6 +24,11 @@ for f in files:
     pkg = m.group(1) if m else ""
     for typ in re.findall(r"(?:public\s+|final\s+|abstract\s+|sealed\s+)*(?:class|interface|enum|record)\s+(\w+)", text):
         known.add(pkg + "." + typ)
+        # Nested types are importable as Outer.Inner; the registry must know them too, otherwise a
+        # legal `import a.b.Outer.Inner;` is reported as a bad import.
+        for nested in re.findall(r"(?:public\s+|private\s+|static\s+|final\s+)*(?:class|interface|enum|record)\s+(\w+)", text):
+            if nested != typ:
+                known.add(pkg + "." + typ + "." + nested)
 
 for f in files:
     text = f.read_text()
