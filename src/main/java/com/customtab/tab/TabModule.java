@@ -13,6 +13,7 @@ import org.bukkit.scheduler.BukkitTask;
 import com.customtab.config.TabConfigService;
 import com.customtab.core.AbstractModule;
 import com.customtab.core.ModuleHealth;
+import com.customtab.image.GlyphRenderer;
 import com.customtab.integrations.PlaceholderApiHook;
 
 /**
@@ -36,6 +37,7 @@ public final class TabModule extends AbstractModule implements Listener {
     private long tickErrors;
     private HeaderFooterEngine engine;
     private PlaceholderApiHook placeholders;
+    private java.util.function.Supplier<GlyphRenderer> glyphSource = GlyphRenderer::empty;
 
     public TabModule(JavaPlugin plugin, TabConfigService configService, int initialIntervalTicks) {
         super(ID, "TAB Engine", Objects.requireNonNull(plugin, "plugin").getLogger());
@@ -44,10 +46,19 @@ public final class TabModule extends AbstractModule implements Listener {
         this.intervalTicks = Math.max(1, initialIntervalTicks);
     }
 
+    /** Pack module injects its glyph supplier here; absent means "text fallback". */
+    public void glyphSource(java.util.function.Supplier<GlyphRenderer> source) {
+        this.glyphSource = java.util.Objects.requireNonNull(source, "source");
+        if (engine != null) {
+            engine.glyphSource(source);
+        }
+    }
+
     @Override
     protected void onEnable() {
         placeholders = PlaceholderApiHook.create(plugin.getLogger());
         engine = new HeaderFooterEngine(placeholders, plugin.getLogger());
+        engine.glyphSource(glyphSource);
         engine.apply(configService.current());
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         ticker = plugin.getServer().getScheduler()

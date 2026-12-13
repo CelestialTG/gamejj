@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 import com.customtab.config.TabConfigValidator;
 import com.customtab.integrations.PlaceholderApiHook;
 import com.customtab.render.Escapes;
+import com.customtab.image.GlyphRenderer;
 import com.customtab.render.LineTemplate;
 import com.customtab.render.MiniMessages;
 import com.customtab.render.PlaceholderResolver;
@@ -41,12 +42,18 @@ public final class HeaderFooterEngine {
     private final AtomicBoolean parseErrorLogged = new AtomicBoolean(false);
 
     private TabConfigValidator.TabConfig config = TabConfigValidator.TabConfig.empty();
+    private java.util.function.Supplier<GlyphRenderer> glyphs = GlyphRenderer::empty;
     private long sent;
     private long skipped;
 
     public HeaderFooterEngine(PlaceholderApiHook placeholders, Logger logger) {
         this.placeholders = Objects.requireNonNull(placeholders, "placeholders");
         this.logger = Objects.requireNonNull(logger, "logger");
+    }
+
+    /** Supplies the current glyph set (from the pack module); falls back to text when absent. */
+    public void glyphSource(java.util.function.Supplier<GlyphRenderer> source) {
+        this.glyphs = java.util.Objects.requireNonNull(source, "source");
     }
 
     /** Swaps in a validated configuration set. Old diff state is dropped to force one refresh. */
@@ -129,9 +136,11 @@ public final class HeaderFooterEngine {
      * never be interpreted as markup.
      */
     private String render(java.util.List<LineTemplate> lines, PlaceholderResolver context) {
+        GlyphRenderer current = glyphs.get();
         return TemplateRenderer.render(lines, context,
                 Escapes::escapeMarkup,
-                imageName -> "[image:" + imageName + "]");
+                imageName -> "[image:" + imageName + "]",
+                imageName -> current.glyphsFor(imageName).orElse(""));
     }
 
     /**

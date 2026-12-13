@@ -214,7 +214,12 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
                         sender.sendMessage(Component.text(" - " + name + ": " + codes.size() + " glyphs",
                                 NamedTextColor.GRAY)));
             }
-            case "build" -> pack(sender, new String[]{"pack", "build"});
+            case "build" -> {
+                // Building regenerates the pack: a separate node from read-only listing.
+                if (has(sender, "customtab.pack")) {
+                    pack(sender, new String[]{"pack", "build"});
+                }
+            }
             default -> sender.sendMessage(Component.text(PREFIX + "Usage: /customtab image <list|build>",
                     NamedTextColor.GRAY));
         }

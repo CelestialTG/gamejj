@@ -37,6 +37,12 @@ public final class CustomTabPlugin extends JavaPlugin {
 
         modules.enableAll(this::isModuleEnabled);
 
+        // Pack engine feeds the TAB renderer with glyph characters; absent pack = text fallback.
+        modules.find("tab").filter(TabModule.class::isInstance).map(TabModule.class::cast)
+                .ifPresent(tab -> modules.find("pack")
+                        .filter(PackModule.class::isInstance).map(PackModule.class::cast)
+                        .ifPresent(pack -> tab.glyphSource(pack::glyphs)));
+
         Objects.requireNonNull(getCommand("customtab"), "customtab command missing from plugin.yml")
                 .setExecutor(new CustomTabCommand(this));
     }

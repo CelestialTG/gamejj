@@ -16,50 +16,47 @@ class ImageSplitterTest {
     }
 
     @Test
-    void splitsIntoEqualColumns() {
-        List<BufferedImage> cells = ImageSplitter.split(image(64, 16), 4, 64);
+    void narrowImageIsASingleRow() {
+        List<ImageSplitter.Row> sheet = ImageSplitter.sheet(image(64, 16), 256, 64);
 
-        assertEquals(4, cells.size());
-        cells.forEach(cell -> {
-            assertEquals(16, cell.getWidth());
-            assertEquals(16, cell.getHeight());
-        });
+        assertEquals(1, sheet.size());
+        assertEquals(1, sheet.get(0).cells().size());
+        assertEquals(64, sheet.get(0).cells().get(0).getWidth());
+        assertEquals(16, sheet.get(0).cells().get(0).getHeight());
     }
 
     @Test
-    void lastColumnKeepsRemainder() {
-        List<BufferedImage> cells = ImageSplitter.split(image(50, 10), 4, 64);
+    void wideImageWrapsIntoRows() {
+        // 600 px wide, cells are at most 256 px -> 3 cells, 2 rows (256 + 256, 88)
+        List<ImageSplitter.Row> sheet = ImageSplitter.sheet(image(600, 16), 256, 64);
 
-        assertEquals(4, cells.size());
-        assertEquals(13, cells.get(0).getWidth());
-        assertEquals(11, cells.get(3).getWidth());
+        assertEquals(2, sheet.size());
+        assertEquals(2, sheet.get(0).cells().size());
+        assertEquals(1, sheet.get(1).cells().size());
+        assertEquals(88, sheet.get(1).cells().get(0).getWidth());
     }
 
     @Test
-    void gridMatchesSplit() {
-        BufferedImage source = image(100, 20);
+    void widthNeverExceedsAtlasAcrossRows() {
+        List<ImageSplitter.Row> sheet = ImageSplitter.sheet(image(600, 8), 256, 64);
 
-        ImageSplitter.Grid grid = ImageSplitter.grid(source, 5);
+        sheet.forEach(row -> assertTrue(row.width() <= 256, "row width " + row.width()));
+    }
 
-        assertEquals(5, grid.columns());
-        assertEquals(1, grid.rows());
-        assertEquals(20, grid.cellWidth());
-        assertEquals(20, grid.cellHeight());
+    @Test
+    void cellCountMatchesCells() {
+        BufferedImage source = image(600, 8);
+
+        assertEquals(3, ImageSplitter.cellCount(source, 256));
+        assertEquals(3, ImageSplitter.sheet(source, 256, 64).stream()
+                .mapToInt(row -> row.cells().size()).sum());
     }
 
     @Test
     void rejectsImageTallerThanGlyphLimit() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> ImageSplitter.split(image(10, 300), 1, 256));
+                () -> ImageSplitter.sheet(image(10, 300), 256, 256));
 
-        assertTrue(e.getMessage().contains("exceeds max glyph height"));
-    }
-
-    @Test
-    void singleColumnKeepsWholeImage() {
-        List<BufferedImage> cells = ImageSplitter.split(image(32, 8), 1, 64);
-
-        assertEquals(1, cells.size());
-        assertEquals(32, cells.get(0).getWidth());
+        assertTrue(e.getMessage().contains("exceeds the glyph height limit"));
     }
 }

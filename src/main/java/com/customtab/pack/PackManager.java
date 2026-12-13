@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 import javax.imageio.ImageIO;
@@ -32,17 +33,24 @@ import com.customtab.image.PackJson;
  *
  * <p>Pipeline (all of it on the pack worker thread, never on the server thread):
  * <ol>
- *   <li>list supported images and validate each against the budget;</li>
- *   <li>scale, split into glyph cells, allocate PUA code points;</li>
- *   <li>render atlases (256x256 pages, vanilla requirement) and the bitmap font JSON;</li>
- *   <li>write {@code pack.mcmeta}, fonts and atlases into a ZIP, hash it;</li>
- *   <li>publish atomically as {@code resourcepack/versions/pack-<version>.zip}.</li>
+ *   <li>list supported images and validate each against the budget (including post-scale height);</li>
+ *   <li>allocate PUA code points per image, honouring the per-image cap;</li>
+ *   <li>cut each scaled image into a sprite sheet of cells that fit a 256 px atlas row;</li>
+ *   <li>render one atlas PNG per image, plus a bitmap provider whose rows mirror the sheet rows;</li>
+ *   <li>write {@code pack.mcmeta}, the font JSON and the atlases into a ZIP, hash it, publish it
+ *       atomically as {@code resourcepack/versions/pack-<version>.zip}.</li>
  * </ol>
+ *
+ * <p>Nothing is silently dropped: an image that does not fit the budget fails the build with a
+ * message naming the image and the limit.
  *
  * <p>Glyph codes are deterministic for a given image set, so repeated builds produce stable packs
  * and clients do not re-download identical content.
  */
 public final class PackManager {
+
+    /** Vanilla atlas page size. */
+    private static final int ATLAS = PackJson.ATLAS_SIZE;
 
     private final Path imagesDirectory;
     private final Path versionsDirectory;
@@ -72,7 +80,7 @@ public final class PackManager {
     }
 
     /** Runs a full build on the worker thread; the callback runs on the worker too. */
-    public void buildAsync(java.util.function.Consumer<Result> callback) {
+    public void buildAsync(Consumer<Result> callback) {
         Objects.requireNonNull(callback, "callback");
         try {
             worker.execute(() -> {
@@ -91,7 +99,7 @@ public final class PackManager {
         }
     }
 
-    /** Synchronous build, for tests and for {@code onDisable} finalisation. */
+    /** Synchronous build, for tests and for finalisation during shutdown. */
     public PackResult build() throws IOException {
         Files.createDirectories(imagesDirectory);
         List<Path> sources = listImages();
@@ -103,13 +111,22 @@ public final class PackManager {
         List<String> warnings = new ArrayList<>();
         for (Path source : sources) {
             String name = ImageImporter.baseName(source.getFileName().toString());
-            BufferedImage image = importer.load(source);
-            scaled.put(name, scale(image, budget.targetScale()));
+            if (scaled.containsKey(name)) {
+                throw new IllegalStateException("duplicate image name '" + name
+                        + "' (for example logo.png and logo.gif)");
+            }
+            scaled.put(name, importer.load(source));
         }
 
         Map<String, Integer> cellCounts = new LinkedHashMap<>();
         for (Map.Entry<String, BufferedImage> entry : scaled.entrySet()) {
-            cellCounts.put(entry.getKey(), columnsFor(entry.getValue(), budget));
+            int cells = ImageSplitter.cellCount(entry.getValue(), ATLAS);
+            if (cells > budget.maxGlyphsPerImage()) {
+                throw new IllegalStateException("image '" + entry.getKey() + "' needs " + cells
+                        + " glyphs, per-image limit is " + budget.maxGlyphsPerImage()
+                        + "; scale it down or raise resource-pack.assets.max-glyphs-per-image");
+            }
+            cellCounts.put(entry.getKey(), cells);
         }
         Map<String, List<Integer>> codes = GlyphAllocator.allocate(cellCounts,
                 GlyphAllocator.FIRST_CODE_POINT, budget.maxGlyphsTotal());
@@ -117,33 +134,37 @@ public final class PackManager {
         List<PackFilesystem.Entry> entries = new ArrayList<>();
         List<Map<String, Object>> fontProviders = new ArrayList<>();
         int pageIndex = 0;
-        int cellHeight = 0;
-        int perPage = cellsPerPage();
 
         for (Map.Entry<String, BufferedImage> entry : scaled.entrySet()) {
             String name = entry.getKey();
             BufferedImage image = entry.getValue();
+            List<ImageSplitter.Row> sheet = ImageSplitter.sheet(image, ATLAS, budget.maxGlyphHeight());
             List<Integer> imageCodes = codes.get(name);
-            int columns = Math.max(imageCodes.size(),
-                    (image.getWidth() + PackJson.ATLAS_SIZE - 1) / PackJson.ATLAS_SIZE);
-            if (columns != imageCodes.size()) {
-                throw new IllegalStateException("internal: glyph count does not match cell grid for '" + name + "'");
-            }
-            List<BufferedImage> cells = ImageSplitter.split(image, columns, budget.maxGlyphHeight());
-            cellHeight = Math.max(cellHeight, image.getHeight());
 
-            for (int offset = 0; offset < cells.size(); offset += perPage) {
-                int end = Math.min(offset + perPage, cells.size());
-                List<BufferedImage> pageCells = cells.subList(offset, end);
-                List<Integer> pageCodes = imageCodes.subList(offset, end);
-                String texture = "assets/customtab/textures/font/" + sanitize(name) + "_" + pageIndex + ".png";
-                entries.add(new PackFilesystem.Entry(texture, renderAtlas(pageCells, cellHeight)));
-                fontProviders.add(providerMap("customtab:font/" + sanitize(name) + "_" + pageIndex + ".png",
-                        cellHeight, pageCodes));
-                pageIndex++;
-                if (end < cells.size()) {
-                    warnings.add("image '" + name + "' spans several atlas pages");
+            int codeIndex = 0;
+            for (ImageSplitter.Row row : sheet) {
+                int from = codeIndex;
+                int to = Math.min(codeIndex + row.cells().size(), imageCodes.size());
+                List<Integer> rowCodes = imageCodes.subList(from, to);
+                if (rowCodes.isEmpty()) {
+                    break;
                 }
+                String texture = "assets/customtab/textures/font/" + sanitize(name) + "_" + pageIndex + ".png";
+                byte[] atlas = renderAtlas(row, image.getHeight());
+                if (atlas.length == 0) {
+                    throw new IllegalStateException("atlas for '" + name + "' row " + pageIndex
+                            + " does not fit a " + ATLAS + " px page");
+                }
+                entries.add(new PackFilesystem.Entry(texture, atlas));
+                fontProviders.add(PackJson.provider(
+                        "customtab:font/" + sanitize(name) + "_" + pageIndex + ".png",
+                        0, image.getHeight(), List.of(rowCodes)));
+                pageIndex++;
+                codeIndex = to;
+            }
+            if (codeIndex < imageCodes.size()) {
+                warnings.add("image '" + name + "' exposes " + codeIndex + " of "
+                        + imageCodes.size() + " glyphs");
             }
         }
 
@@ -155,11 +176,12 @@ public final class PackManager {
         Path target = versionsDirectory.resolve("pack-" + version + ".zip");
         PackFilesystem.writeZip(target, entries);
         String sha1 = PackFilesystem.sha1(target);
-        PackResult result = new PackResult(target, sha1, version, codes, cellHeight,
-                List.copyOf(warnings));
+        PackResult result = new PackResult(target, sha1, version, codes,
+                maxCellHeight(scaled), List.copyOf(warnings));
         lastResult = result;
         lastError = null;
-        logger.info("Resource pack built: " + target.getFileName() + " (" + sha1 + ")");
+        logger.info("Resource pack built: " + target.getFileName() + " (" + sha1
+                + ", " + codes.size() + " images, " + pageIndex + " atlases)");
         return result;
     }
 
@@ -173,56 +195,25 @@ public final class PackManager {
         }
     }
 
-    /** Cells per row: a cell may be at most the atlas width, so wide images need several cells. */
-    private static int columnsFor(BufferedImage scaled, AssetBudget budget) {
-        int maxCellWidth = Math.min(PackJson.ATLAS_SIZE, scaled.getWidth());
-        return Math.max(1, (scaled.getWidth() + maxCellWidth - 1) / maxCellWidth);
+    private static int maxCellHeight(Map<String, BufferedImage> scaled) {
+        return scaled.values().stream().mapToInt(BufferedImage::getHeight).max().orElse(0);
     }
 
     /**
-     * Conservative number of cells rendered into one 256x256 page. The exact count depends on cell
-     * width; this cap guarantees the page is never overfilled, which the renderer asserts anyway.
+     * Renders one sprite-sheet row onto a transparent 256x256 page.
+     *
+     * @return PNG bytes, or an empty array when the row does not fit the page (over-wide cells)
      */
-    private int cellsPerPage() {
-        int rows = PackJson.ATLAS_SIZE / Math.max(1, budget.maxGlyphHeight() * budget.targetScale());
-        return Math.max(1, rows) * 16;
-    }
-
-    private static BufferedImage scale(BufferedImage source, int factor) {
-        if (factor <= 1) {
-            return source;
+    private static byte[] renderAtlas(ImageSplitter.Row row, int cellHeight) throws IOException {
+        if (row.width() > ATLAS || cellHeight > ATLAS || row.cells().isEmpty()) {
+            return new byte[0];
         }
-        int width = source.getWidth() * factor;
-        int height = source.getHeight() * factor;
-        BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        java.awt.Graphics2D graphics = scaled.createGraphics();
-        try {
-            graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
-                    java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            graphics.drawImage(source, 0, 0, width, height, null);
-        } finally {
-            graphics.dispose();
-        }
-        return scaled;
-    }
-
-    /** Renders cells left to right, top to bottom on a transparent 256x256 page. */
-    private static byte[] renderAtlas(List<BufferedImage> cells, int cellHeight) throws IOException {
-        BufferedImage page = new BufferedImage(PackJson.ATLAS_SIZE, PackJson.ATLAS_SIZE,
-                BufferedImage.TYPE_INT_ARGB);
+        BufferedImage page = new BufferedImage(ATLAS, ATLAS, BufferedImage.TYPE_INT_ARGB);
         java.awt.Graphics2D graphics = page.createGraphics();
         try {
             int x = 0;
-            int y = 0;
-            for (BufferedImage cell : cells) {
-                if (x + cell.getWidth() > PackJson.ATLAS_SIZE) {
-                    x = 0;
-                    y += cellHeight;
-                }
-                if (y + cellHeight > PackJson.ATLAS_SIZE) {
-                    break;
-                }
-                graphics.drawImage(cell, x, y, null);
+            for (BufferedImage cell : row.cells()) {
+                graphics.drawImage(cell, x, 0, null);
                 x += cell.getWidth();
             }
         } finally {
@@ -233,19 +224,9 @@ public final class PackManager {
         return out.toByteArray();
     }
 
-    private static Map<String, Object> providerMap(String atlasPath, int height, List<Integer> codes) {
-        Map<String, Object> provider = new LinkedHashMap<>();
-        provider.put("type", "bitmap");
-        provider.put("file", atlasPath);
-        provider.put("ascent", 0);
-        provider.put("height", height);
-        List<String> chars = codes.stream().map(GlyphAllocator::character).toList();
-        provider.put("chars", chars);
-        return provider;
-    }
-
     private static String sanitize(String name) {
-        return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
+        String cleaned = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
+        return cleaned.isEmpty() ? "image" : cleaned;
     }
 
     private long nextVersion() {
@@ -260,7 +241,7 @@ public final class PackManager {
         return Optional.ofNullable(lastError);
     }
 
-    /** Stops the worker; the pack must be fully written before shutdown returns. */
+    /** Stops the worker; a build in progress is finished or abandoned within the timeout. */
     public void close(long timeoutSeconds) {
         worker.shutdown();
         try {
@@ -276,8 +257,8 @@ public final class PackManager {
     /**
      * Outcome wrapper so callers never deal with exceptions from the worker thread.
      *
-     * @param result  the successful build, or {@code null}
-     * @param error   problem description, or {@code null}
+     * @param result the successful build, or {@code null}
+     * @param error  problem description, or {@code null}
      */
     public record Result(PackResult result, String error) {
 

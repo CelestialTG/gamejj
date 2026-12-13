@@ -104,28 +104,36 @@ public final class PackDelivery {
         }
     }
 
+    /**
+     * Builds reflection arguments positionally: the first string is the URL, the next string is the
+     * hash, booleans receive the prompt flag and everything else stays null (server defaults).
+     * A linear pass keeps this correct for any overload shape and avoids double assignment.
+     */
     private static Object[] buildArguments(Method method, UUID packId, String url, String sha1, boolean prompt) {
         Class<?>[] types = method.getParameterTypes();
         Object[] args = new Object[types.length];
+        boolean urlAssigned = false;
+        boolean sha1Assigned = false;
         for (int i = 0; i < types.length; i++) {
             Class<?> type = types[i];
             if (type == UUID.class) {
                 args[i] = packId;
             } else if (type == String.class) {
-                // The overloads carry (url, sha1, prompt...) as strings; the second string is the hash.
-                args[i] = url;
-                for (int j = i + 1; j < types.length; j++) {
-                    if (types[j] == String.class) {
-                        args[j] = sha1;
-                        break;
-                    }
+                if (!urlAssigned) {
+                    args[i] = url;
+                    urlAssigned = true;
+                } else if (!sha1Assigned) {
+                    args[i] = sha1;
+                    sha1Assigned = true;
+                } else {
+                    args[i] = null; // prompt text / message: keep the server default
                 }
             } else if (type == boolean.class) {
                 args[i] = prompt;
             } else if (type == java.net.URI.class) {
                 args[i] = java.net.URI.create(url);
             } else {
-                args[i] = null; // message parameter: keep the server default
+                args[i] = null;
             }
         }
         return args;

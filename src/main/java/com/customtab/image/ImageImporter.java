@@ -13,8 +13,9 @@ import javax.imageio.ImageIO;
  * Validates and decodes a source image against the {@link AssetBudget}.
  *
  * <p>Blocking IO + image decoding: server thread forbidden, call from a worker.
- * The importer never trusts file extensions alone; the image is decoded and its real dimensions
- * are the source of truth.
+ * File extensions are not trusted: the image is decoded and its real dimensions are the source of
+ * truth. Height is checked <em>after</em> scaling, because the scale factor multiplies pixels and a
+ * source that looks safe can still produce an over-tall glyph.
  */
 public final class ImageImporter {
 
@@ -28,7 +29,7 @@ public final class ImageImporter {
 
     /**
      * @param file source file
-     * @return decoded image, guaranteed within the budget
+     * @return decoded and scaled image within the budget
      * @throws IOException              when the file cannot be read or decoded
      * @throws IllegalArgumentException when the asset breaks the budget
      */
@@ -52,12 +53,32 @@ public final class ImageImporter {
             throw new IllegalArgumentException(name + " is " + image.getWidth() + "x"
                     + image.getHeight() + ", budget side is " + budget.maxSourceSize());
         }
-        if (image.getHeight() > budget.maxGlyphHeight()) {
-            throw new IllegalArgumentException(name + " is " + image.getHeight()
-                    + " px tall; a glyph row cannot exceed " + budget.maxGlyphHeight()
-                    + " px (split the image manually)");
+        BufferedImage scaled = scale(image, budget.targetScale());
+        if (scaled.getHeight() > budget.maxGlyphHeight()) {
+            throw new IllegalArgumentException(name + " would need " + scaled.getHeight()
+                    + " px per glyph row after scaling (limit " + budget.maxGlyphHeight()
+                    + "); lower target-scale or split the image");
         }
-        return image;
+        return scaled;
+    }
+
+    /** Nearest-neighbour scaling: exact pixels, no blur on pixel art. */
+    public static BufferedImage scale(BufferedImage source, int factor) {
+        if (factor <= 1) {
+            return source;
+        }
+        int width = source.getWidth() * factor;
+        int height = source.getHeight() * factor;
+        BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D graphics = scaled.createGraphics();
+        try {
+            graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                    java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            graphics.drawImage(source, 0, 0, width, height, null);
+        } finally {
+            graphics.dispose();
+        }
+        return scaled;
     }
 
     public static String extensionOf(String fileName) {

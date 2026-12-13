@@ -5,22 +5,13 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Builds the JSON files of a resource pack: {@code pack.mcmeta} and the bitmap font provider.
+ * Builds the JSON files of a resource pack: {@code pack.mcmeta} and bitmap font providers.
  *
- * <p>The bitmap font provider layout (verified against vanilla and common plugin packs):
- * <pre>
- * {
- *   "providers": [{
- *     "type": "bitmap",
- *     "file": "customtab:font/atlas.png",
- *     "ascent": 0,
- *     "height": 16,
- *     "chars": ["\uE000"]
- *   }]
- * }
- * </pre>
- * Rows of {@code chars} correspond to rows of the atlas image; code points in a row are separated by
- * the separator shown in the next row of the same size. This class emits a single row per atlas row.
+ * <p>A bitmap provider describes a grid: {@code chars} is a list of rows, each row is a list of
+ * code points, and row {@code i} of the list corresponds to row {@code i} of the atlas image. The
+ * cell size is derived from {@code height} and the image metrics. This is why an image wider than
+ * the atlas is split into several rows rather than into several providers: one provider per image
+ * keeps the glyph order predictable and the JSON small.
  *
  * <p>Pure string building: no IO, easy to test and diff.
  */
@@ -44,44 +35,45 @@ public final class PackJson {
     }
 
     /**
-     * One bitmap provider for one atlas page.
+     * Provider object for one image atlas, ready to be placed into a font JSON.
      *
      * @param atlasPath path inside the pack, e.g. {@code customtab:font/logo_0.png}
      * @param ascent    vertical ascent of the glyph cells
      * @param height    glyph cell height
-     * @param rows      code points laid out row by row
+     * @param rows      code points laid out row by row; row count must match the atlas rows
      */
-    public static String bitmapProvider(String atlasPath, int ascent, int height,
-                                        List<List<Integer>> rows) {
+    public static Map<String, Object> provider(String atlasPath, int ascent, int height,
+                                               List<List<Integer>> rows) {
         Objects.requireNonNull(atlasPath, "atlasPath");
         Objects.requireNonNull(rows, "rows");
-        StringBuilder json = new StringBuilder();
-        json.append("{\n  \"providers\": [\n");
-        for (int i = 0; i < rows.size(); i++) {
-            json.append("    {\n");
-            json.append("      \"type\": \"bitmap\",\n");
-            json.append("      \"file\": \"").append(atlasPath).append("\",\n");
-            json.append("      \"ascent\": ").append(ascent).append(",\n");
-            json.append("      \"height\": ").append(height).append(",\n");
-            json.append("      \"chars\": [");
-            List<Integer> row = rows.get(i);
-            for (int c = 0; c < row.size(); c++) {
-                if (c > 0) {
-                    json.append(", ");
-                }
-                json.append('"').append(escape(character(row.get(c)))).append('"');
-            }
-            json.append("]\n    }");
-            if (i < rows.size() - 1) {
-                json.append(',');
-            }
-            json.append('\n');
+        if (rows.isEmpty()) {
+            throw new IllegalArgumentException("provider needs at least one row");
         }
-        json.append("  ]\n}\n");
-        return json.toString();
+        List<List<String>> chars = rows.stream()
+                .map(row -> row.stream().map(PackJson::character).toList())
+                .toList();
+        // LinkedHashMap: Map.of has no defined order and the JSON must be byte-stable.
+        Map<String, Object> provider = new java.util.LinkedHashMap<>();
+        provider.put("type", "bitmap");
+        provider.put("file", atlasPath);
+        provider.put("ascent", ascent);
+        provider.put("height", height);
+        provider.put("chars", chars);
+        return provider;
     }
 
-    /** Font JSON from ready provider objects (used when several images share one font file). */
+    /**
+     * One bitmap provider for one atlas page (legacy single-row shape).
+     *
+     * @deprecated prefer {@link #provider(String, int, int, List)} and {@link #font(List)}.
+     */
+    @Deprecated(forRemoval = false)
+    public static String bitmapProvider(String atlasPath, int ascent, int height,
+                                        List<List<Integer>> rows) {
+        return font(List.of(provider(atlasPath, ascent, height, rows)));
+    }
+
+    /** Font JSON from ready provider objects, e.g. `assets/customtab/font/default.json`. */
     public static String font(List<Map<String, Object>> providers) {
         Objects.requireNonNull(providers, "providers");
         StringBuilder json = new StringBuilder("{\n  \"providers\": [\n");
@@ -150,10 +142,8 @@ public final class PackJson {
                 case '\r' -> out.append("\\r");
                 case '\t' -> out.append("\\t");
                 default -> {
-                    if (c < 0x20) {
-                        out.append(String.format("\\u%04x", (int) c));
-                    } else if (c > 0x7F) {
-                        // Non-ASCII (PUA glyph characters) as \\uXXXX: valid JSON, byte-stable.
+                    if (c < 0x20 || c > 0x7F) {
+                        // Non-ASCII (PUA glyph characters) escaped: valid JSON and byte-stable.
                         out.append(String.format("\\u%04x", (int) c));
                     } else {
                         out.append(c);

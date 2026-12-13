@@ -61,6 +61,29 @@ class PackBuildTest {
     }
 
     @Test
+    void wideImageProducesSeveralGlyphs() throws Exception {
+        // 600 px wide -> 3 cells of at most 256 px, wrapped into two atlas rows
+        writeImage("banner.png", 600, 16);
+        PackManager manager = new PackManager(data, BUDGET, Logger.getLogger("test"));
+
+        PackResult result = manager.build();
+
+        assertEquals(3, result.images().get("banner").size());
+    }
+
+    @Test
+    void duplicateImageNamesFail() throws Exception {
+        writeImage("logo.png", 8, 8);
+        Path gif = data.resolve("images").resolve("logo.gif");
+        BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
+        ImageIO.write(image, "gif", gif.toFile());
+        PackManager manager = new PackManager(data, BUDGET, Logger.getLogger("test"));
+
+        RuntimeException e = assertThrows(RuntimeException.class, manager::build);
+        assertTrue(e.getMessage().contains("duplicate image name"), e.getMessage());
+    }
+
+    @Test
     void failsWithNoImages() {
         PackManager manager = new PackManager(data, BUDGET, Logger.getLogger("test"));
 

@@ -29,13 +29,24 @@ public final class TemplateRenderer {
     public static String render(List<LineTemplate> lines, PlaceholderResolver context,
                                 Function<String, String> valueEscape,
                                 Function<String, String> imageFallback) {
+        return render(lines, context, valueEscape, imageFallback, imageFallback);
+    }
+
+    /**
+     * Renders with separate image handling: {@code imageGlyphs} returns glyph characters for an
+     * image (empty when the player has no pack), {@code imageFallback} is used otherwise.
+     */
+    public static String render(List<LineTemplate> lines, PlaceholderResolver context,
+                                Function<String, String> valueEscape,
+                                Function<String, String> imageFallback,
+                                Function<String, String> imageGlyphs) {
         Objects.requireNonNull(lines, "lines");
         StringBuilder output = new StringBuilder();
         for (int i = 0; i < lines.size(); i++) {
             if (i > 0) {
                 output.append('\n');
             }
-            output.append(renderLine(lines.get(i), context, valueEscape, imageFallback));
+            output.append(renderLine(lines.get(i), context, valueEscape, imageFallback, imageGlyphs));
         }
         return output.toString();
     }
@@ -44,6 +55,14 @@ public final class TemplateRenderer {
     public static String renderLine(LineTemplate line, PlaceholderResolver context,
                                     Function<String, String> valueEscape,
                                     Function<String, String> imageFallback) {
+        return renderLine(line, context, valueEscape, imageFallback, imageFallback);
+    }
+
+    /** Renders one line, resolving images through {@code imageGlyphs} with a text fallback. */
+    public static String renderLine(LineTemplate line, PlaceholderResolver context,
+                                    Function<String, String> valueEscape,
+                                    Function<String, String> imageFallback,
+                                    Function<String, String> imageGlyphs) {
         Objects.requireNonNull(line, "line");
         Objects.requireNonNull(context, "context");
         Objects.requireNonNull(valueEscape, "valueEscape");
@@ -58,7 +77,11 @@ public final class TemplateRenderer {
                 values.add(valueEscape.apply(context.resolve(placeholder.raw(), placeholder.plugin())));
                 markup.append(marker(values.size() - 1));
             } else if (part instanceof Part.Image image) {
-                values.add(valueEscape.apply(imageFallback.apply(image.name())));
+                String glyphs = imageGlyphs.apply(image.name());
+                // Glyph characters are appended raw (escaping would break them); text fallback is escaped.
+                values.add(glyphs.isEmpty()
+                        ? valueEscape.apply(imageFallback.apply(image.name()))
+                        : glyphs);
                 markup.append(marker(values.size() - 1));
             }
         }
