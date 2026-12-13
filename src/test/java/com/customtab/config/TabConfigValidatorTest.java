@@ -49,7 +49,7 @@ class TabConfigValidatorTest {
 
     @Test
     void reportsInvalidLineIndexes() {
-        Map<String, Object> header = section(true, List.of("ok", "%bad-name%", 42));
+        Map<String, Object> header = section(true, List.of("ok", "%bad name%", 42));
 
         ConfigException e = assertThrows(ConfigException.class, () -> TabConfigValidator.parse(
                 header, section(true, List.of()), Map.of()));
