@@ -41,11 +41,12 @@ class GlyphAllocatorTest {
         images.put("big", 50);
         images.put("small", 10);
 
+        // 'big' alone fits (50 <= 55); 'small' would overflow the total, which must be reported.
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> GlyphAllocator.allocate(images, GlyphAllocator.FIRST_CODE_POINT, 55));
 
-        assertTrue(e.getMessage().contains("glyph budget exceeded"));
-        assertTrue(e.getMessage().contains("big"));
+        assertTrue(e.getMessage().contains("glyph budget exceeded"), e.getMessage());
+        assertTrue(e.getMessage().contains("small"), e.getMessage());
     }
 
     @Test
