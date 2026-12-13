@@ -18,7 +18,7 @@ class ImageImporterTest {
 
     /** scale 2, glyph height 32: a 20 px tall source passes, a 40 px tall one must not. */
     private static final AssetBudget BUDGET = new AssetBudget(
-            1024 * 1024, 512, 32, 4000, 6000, 2048, 2);
+            1024 * 1024, 512, 32, 64, 4000, 6000, 2048, 2);
 
     @TempDir
     Path dir;
@@ -59,7 +59,7 @@ class ImageImporterTest {
     @Test
     void rejectsOversizedFile() throws IOException {
         Path file = write("big.png", 4, 4);
-        AssetBudget tiny = new AssetBudget(10, 512, 32, 4000, 6000, 2048, 1);
+        AssetBudget tiny = new AssetBudget(10, 512, 32, 64, 4000, 6000, 2048, 1);
 
         assertThrows(IllegalArgumentException.class, () -> new ImageImporter(tiny).load(file));
     }

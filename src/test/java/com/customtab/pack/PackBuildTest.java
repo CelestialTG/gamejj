@@ -23,8 +23,9 @@ import com.customtab.image.AssetBudget;
 
 class PackBuildTest {
 
+    /** cell = 64 px wide, scale 1, so an 8 px logo is a single glyph. */
     private static final AssetBudget BUDGET = new AssetBudget(
-            1024 * 1024, 512, 32, 4000, 6000, 2048, 1);
+            1024 * 1024, 512, 32, 64, 4000, 6000, 2048, 1);
 
     @TempDir
     Path data;
@@ -62,13 +63,13 @@ class PackBuildTest {
 
     @Test
     void wideImageProducesSeveralGlyphs() throws Exception {
-        // 600 px wide -> 3 cells of at most 256 px, wrapped into two atlas rows
+        // 600 px at 64 px cells -> 10 glyphs across 3 atlas rows
         writeImage("banner.png", 600, 16);
         PackManager manager = new PackManager(data, BUDGET, Logger.getLogger("test"));
 
         PackResult result = manager.build();
 
-        assertEquals(3, result.images().get("banner").size());
+        assertEquals(10, result.images().get("banner").size());
     }
 
     @Test

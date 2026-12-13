@@ -42,14 +42,15 @@ class PackJsonTest {
 
     @Test
     void multiRowCharsMirrorAtlasRows() {
-        String json = PackJson.font(List.of(
-                PackJson.provider("customtab:font/wide_0.png", 0, 16,
-                        List.of(List.of(0xE000, 0xE001), List.of(0xE002)))));
+        Map<String, Object> provider = PackJson.provider("customtab:font/wide_0.png", 0, 16,
+                List.of(List.of(0xE000, 0xE001), List.of(0xE002)));
 
-        // Two rows => two nested arrays in chars
-        int rowArrays = json.split("\\[").length - 1;
-        assertTrue(rowArrays >= 3, "expected nested arrays, got " + json);
-        assertTrue(json.contains("\"\uE002\""), "second row must contain its code point");
+        @SuppressWarnings("unchecked")
+        List<List<String>> chars = (List<List<String>>) provider.get("chars");
+        assertEquals(2, chars.size(), "two atlas rows -> two char rows");
+        assertEquals(2, chars.get(0).size());
+        assertEquals(1, chars.get(1).size());
+        assertEquals(new String(Character.toChars(0xE002)), chars.get(1).get(0));
     }
 
     @Test

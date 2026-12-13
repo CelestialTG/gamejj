@@ -132,21 +132,24 @@ public record RootConfig(
          * @param maxSourceBytes    largest accepted source image
          * @param maxSourceSize     largest accepted source side
          * @param maxGlyphHeight    tallest glyph
+         * @param maxGlyphWidth     widest glyph (display width of one cell)
          * @param maxGlyphsPerImage glyphs per image
          * @param maxGlyphsTotal    glyphs per pack
          * @param targetScale       source pixels to output pixels
          */
         public record Assets(long maxSourceBytes, int maxSourceSize, int maxGlyphHeight,
-                             int maxGlyphsPerImage, int maxGlyphsTotal, int targetScale) {
+                             int maxGlyphWidth, int maxGlyphsPerImage, int maxGlyphsTotal,
+                             int targetScale) {
 
             public static Assets defaults() {
-                return new Assets(8L * 1024 * 1024, 2048, 64, 4000, 6000, 2);
+                return new Assets(8L * 1024 * 1024, 2048, 64, 64, 4000, 6000, 2);
             }
 
             /** Converts to the engine budget, validating ranges in one place. */
             public com.customtab.image.AssetBudget toBudget() {
                 return new com.customtab.image.AssetBudget(maxSourceBytes, maxSourceSize,
-                        maxGlyphHeight, maxGlyphsPerImage, maxGlyphsTotal, 2048, targetScale);
+                        maxGlyphHeight, maxGlyphWidth, maxGlyphsPerImage, maxGlyphsTotal, 2048,
+                        targetScale);
             }
         }
     }

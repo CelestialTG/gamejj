@@ -31,6 +31,8 @@ resource-pack:
     max-source-bytes: 8388608
     max-source-size: 2048
     max-glyph-height: 64
+    # Display width of one glyph cell; also how wide each cell is cut.
+    max-glyph-width: 64
     max-glyphs-per-image: 4000
     max-glyphs-total: 6000
     target-scale: 2

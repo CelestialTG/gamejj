@@ -128,6 +128,8 @@ public final class ConfigValidator {
                 "resource-pack.assets.max-source-size", problems);
         int maxGlyphHeight = intValue(assetsRaw.get("max-glyph-height"), defaults.assets().maxGlyphHeight(),
                 "resource-pack.assets.max-glyph-height", problems);
+        int maxGlyphWidth = intValue(assetsRaw.get("max-glyph-width"), defaults.assets().maxGlyphWidth(),
+                "resource-pack.assets.max-glyph-width", problems);
         int maxGlyphsPerImage = intValue(assetsRaw.get("max-glyphs-per-image"), defaults.assets().maxGlyphsPerImage(),
                 "resource-pack.assets.max-glyphs-per-image", problems);
         int maxGlyphsTotal = intValue(assetsRaw.get("max-glyphs-total"), defaults.assets().maxGlyphsTotal(),
@@ -141,7 +143,7 @@ public final class ConfigValidator {
                     new RootConfig.ResourcePack.External(url, sha1),
                     new RootConfig.ResourcePack.Delivery(prompt, required, sendOnJoin),
                     new RootConfig.ResourcePack.Assets(maxSourceBytes, maxSourceSize, maxGlyphHeight,
-                            maxGlyphsPerImage, maxGlyphsTotal, targetScale));
+                            maxGlyphWidth, maxGlyphsPerImage, maxGlyphsTotal, targetScale));
         } catch (IllegalArgumentException e) {
             problems.add("resource-pack: " + e.getMessage());
             return defaults;

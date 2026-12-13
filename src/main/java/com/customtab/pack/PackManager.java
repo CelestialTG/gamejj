@@ -120,7 +120,7 @@ public final class PackManager {
 
         Map<String, Integer> cellCounts = new LinkedHashMap<>();
         for (Map.Entry<String, BufferedImage> entry : scaled.entrySet()) {
-            int cells = ImageSplitter.cellCount(entry.getValue(), ATLAS);
+            int cells = ImageSplitter.cellCount(entry.getValue(), budget.maxGlyphWidth());
             if (cells > budget.maxGlyphsPerImage()) {
                 throw new IllegalStateException("image '" + entry.getKey() + "' needs " + cells
                         + " glyphs, per-image limit is " + budget.maxGlyphsPerImage()
@@ -133,13 +133,15 @@ public final class PackManager {
 
         List<PackFilesystem.Entry> entries = new ArrayList<>();
         List<Map<String, Object>> fontProviders = new ArrayList<>();
-        int pageIndex = 0;
+        int atlasCount = 0;
 
         for (Map.Entry<String, BufferedImage> entry : scaled.entrySet()) {
             String name = entry.getKey();
             BufferedImage image = entry.getValue();
-            List<ImageSplitter.Row> sheet = ImageSplitter.sheet(image, ATLAS, budget.maxGlyphHeight());
+            List<ImageSplitter.Row> sheet = ImageSplitter.sheet(image, ATLAS, budget.maxGlyphHeight(),
+                    budget.maxGlyphWidth());
             List<Integer> imageCodes = codes.get(name);
+            int pageIndex = 0;
 
             int codeIndex = 0;
             for (ImageSplitter.Row row : sheet) {
@@ -160,6 +162,7 @@ public final class PackManager {
                         "customtab:font/" + sanitize(name) + "_" + pageIndex + ".png",
                         0, image.getHeight(), List.of(rowCodes)));
                 pageIndex++;
+                atlasCount++;
                 codeIndex = to;
             }
             if (codeIndex < imageCodes.size()) {
@@ -181,7 +184,7 @@ public final class PackManager {
         lastResult = result;
         lastError = null;
         logger.info("Resource pack built: " + target.getFileName() + " (" + sha1
-                + ", " + codes.size() + " images, " + pageIndex + " atlases)");
+                + ", " + codes.size() + " images, " + atlasCount + " atlases)");
         return result;
     }
 

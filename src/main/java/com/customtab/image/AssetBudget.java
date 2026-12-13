@@ -10,6 +10,7 @@ package com.customtab.image;
  * @param maxSourceBytes      largest source image file accepted, in bytes
  * @param maxSourceSize       largest source image side, in pixels
  * @param maxGlyphHeight      tallest single glyph, in pixels (client limit is 256)
+ * @param maxGlyphWidth       widest single glyph, in pixels; also the display width of one cell
  * @param maxGlyphsPerImage   hard cap on glyphs generated for one image
  * @param maxGlyphsTotal      hard cap on glyphs for the whole pack (Unicode PUA space headroom)
  * @param atlasPageSize       side length of one atlas PNG page, in pixels
@@ -19,6 +20,7 @@ public record AssetBudget(
         long maxSourceBytes,
         int maxSourceSize,
         int maxGlyphHeight,
+        int maxGlyphWidth,
         int maxGlyphsPerImage,
         int maxGlyphsTotal,
         int atlasPageSize,
@@ -28,13 +30,14 @@ public record AssetBudget(
             8L * 1024 * 1024,
             2048,
             64,
+            64,
             4000,
             6000,
             2048,
             2);
 
     public AssetBudget {
-        if (maxSourceBytes <= 0 || maxSourceSize <= 0 || maxGlyphHeight <= 0
+        if (maxSourceBytes <= 0 || maxSourceSize <= 0 || maxGlyphHeight <= 0 || maxGlyphWidth <= 0
                 || maxGlyphsPerImage <= 0 || maxGlyphsTotal <= 0 || atlasPageSize <= 0
                 || targetScale <= 0) {
             throw new IllegalArgumentException("all budget limits must be positive");
@@ -42,6 +45,9 @@ public record AssetBudget(
         // Client hard limit: a bitmap glyph taller than 256 px is not addressable.
         if (maxGlyphHeight > 256) {
             throw new IllegalArgumentException("maxGlyphHeight must be <= 256 (client limit)");
+        }
+        if (maxGlyphWidth > 256) {
+            throw new IllegalArgumentException("maxGlyphWidth must be <= 256 (client limit)");
         }
         if (atlasPageSize > 8192) {
             throw new IllegalArgumentException("atlasPageSize must be <= 8192");
