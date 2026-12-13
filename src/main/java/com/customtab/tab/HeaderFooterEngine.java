@@ -148,7 +148,6 @@ public final class HeaderFooterEngine {
         } else {
             player.sendPlayerListFooter(component);
         }
-        sent++;
     }
 
     /**

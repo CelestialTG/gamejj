@@ -78,7 +78,7 @@ public final class UpdateBus {
             return;
         }
         jobs.put(id, new Registration(
-                new Job(id, Math.max(1, interval), registration.job.job()), registration.lastRun));
+                new Job(id, Math.max(1, interval), registration.job().job()), registration.lastRun));
     }
 
     public int size() {
@@ -95,7 +95,7 @@ public final class UpdateBus {
         java.util.List<String> ran = new java.util.ArrayList<>();
         for (Map.Entry<String, Registration> entry : jobs.entrySet()) {
             Registration registration = entry.getValue();
-            if (tick - registration.lastRun < registration.job.interval()) {
+            if (tick - registration.lastRun < registration.job().interval()) {
                 continue;
             }
             registration.lastRun = tick;
@@ -139,7 +139,7 @@ public final class UpdateBus {
         return tick;
     }
 
-    /** Per-job state. */
+    /** Per-job state; {@code lastRun} is mutable, the job itself is not. */
     private static final class Registration {
 
         private final Job job;
@@ -148,6 +148,10 @@ public final class UpdateBus {
         Registration(Job job, long lastRun) {
             this.job = job;
             this.lastRun = lastRun;
+        }
+
+        Job job() {
+            return job;
         }
     }
 }
