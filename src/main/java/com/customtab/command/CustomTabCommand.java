@@ -87,7 +87,7 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
                     + attempt.error(), NamedTextColor.RED));
             return;
         }
-        ConfigService.Attempt tabAttempt = plugin.tabConfigService().reloadAndApply();
+        var tabAttempt = plugin.tabConfigService().reloadAndApply();
         if (!tabAttempt.ok()) {
             sender.sendMessage(Component.text(PREFIX + "Root config reloaded, but tab/ files were rejected; "
                     + "previous TAB setup stays active: " + tabAttempt.error(), NamedTextColor.YELLOW));
@@ -100,7 +100,7 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
 
     private void validate(CommandSender sender) {
         ConfigService.Attempt attempt = plugin.configService().validate();
-        ConfigService.Attempt tabAttempt = plugin.tabConfigService().validate();
+        var tabAttempt = plugin.tabConfigService().validate();
         if (attempt.ok() && tabAttempt.ok()) {
             sender.sendMessage(Component.text(PREFIX + "Configuration is valid (config.yml + tab/).",
                     NamedTextColor.GREEN));
@@ -134,7 +134,7 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text(" - config.yml: ", NamedTextColor.GRAY)
                 .append(attempt.ok() ? Component.text("valid", NamedTextColor.GREEN)
                         : Component.text(attempt.error(), NamedTextColor.RED)));
-        ConfigService.Attempt tabAttempt = plugin.tabConfigService().validate();
+        var tabAttempt = plugin.tabConfigService().validate();
         sender.sendMessage(Component.text(" - tab/: ", NamedTextColor.GRAY)
                 .append(tabAttempt.ok() ? Component.text("valid", NamedTextColor.GREEN)
                         : Component.text(tabAttempt.error(), NamedTextColor.RED)));
