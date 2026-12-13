@@ -71,7 +71,7 @@ class TemplateRendererTest {
     @Test
     void keepsMarkersIntactAroundValues() {
         String output = TemplateRenderer.renderLine(
-                LineTemplate.compile("A %server_online% B"), VALUES, identity, name -> "");
+                LineTemplate.compile("A %server_online% B"), VALUES, TemplateRendererTest::identity, name -> "");
 
         assertEquals("A 12 B", output);
     }
