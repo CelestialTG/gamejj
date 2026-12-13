@@ -84,14 +84,29 @@ class PackVersionsTest {
 
     @Test
     void pruneNeverDeletesTheCurrentBuild(@TempDir Path dir) throws IOException {
-        for (long v = 1; v <= 4; v++) {
+        // The current build is the oldest one (an operator rolled back), and a new build is published.
+        for (long v = 1; v <= 3; v++) {
             publish(dir, v, "x" + v);
         }
-        PackVersions versions = new PackVersions(dir, 2, LOG);
-        versions.select(1);
+        PackVersions versions = new PackVersions(dir, 5, LOG);
+        assertTrue(versions.select(1));
         versions.published(versions.current().orElseThrow());
 
-        assertTrue(Files.exists(dir.resolve("pack-1.zip")), "the current build must never be pruned");
+        assertTrue(Files.exists(dir.resolve("pack-1.zip")), "the selected build must never be pruned");
+        assertEquals(1, versions.current().orElseThrow().version());
+    }
+
+    @Test
+    void startupPrunesOldBuilds(@TempDir Path dir) throws IOException {
+        // Without this, a server that stops building keeps every file forever.
+        for (long v = 1; v <= 5; v++) {
+            publish(dir, v, "y" + v);
+        }
+
+        PackVersions versions = new PackVersions(dir, 2, LOG);
+
+        assertEquals(2, versions.list().size(), versions.list().toString());
+        assertEquals(5, versions.current().orElseThrow().version());
     }
 
     @Test

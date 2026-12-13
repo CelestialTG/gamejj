@@ -36,6 +36,8 @@ public final class PackVersions {
         this.directory = directory;
         this.keep = Math.max(2, keep);
         this.logger = logger;
+        // Set before scanning: prune() reads the current version and must not see a half-built state.
+        this.current = null;
         scan();
     }
 
@@ -51,6 +53,9 @@ public final class PackVersions {
         if (current == null) {
             current = newest;
         }
+        // Prune on startup too, not only on publish: otherwise a server that stops building packs
+        // keeps every file forever, and the disk fills with versions nobody will ever roll back to.
+        prune();
     }
 
     /** Every published build, newest first. */
@@ -111,6 +116,9 @@ public final class PackVersions {
     /** Deletes everything beyond the keep limit, never touching the current build. */
     private void prune() {
         List<PackVersion> all = list();
+        if (all.size() <= keep) {
+            return;
+        }
         for (int i = keep; i < all.size(); i++) {
             PackVersion version = all.get(i);
             if (current != null && version.version() == current.version()) {
