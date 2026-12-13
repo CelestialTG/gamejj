@@ -55,8 +55,8 @@ class GradientTextTest {
     void cyclicEscapesMarkupInText() {
         String markup = GradientText.cyclic("<b>", List.of("#000000", "#FFFFFF"), 0);
 
-        // The tag is neutralised: every '<' of the text is preceded by a backslash.
-        assertTrue(markup.contains("\\<b\\>"), markup);
+        // Only '<' (and '\') is escaped - '>' has no meaning in MiniMessage without a tag start.
+        assertTrue(markup.contains("\\<b>"), markup);
         assertTrue(markup.chars().filter(c -> c == '<').count() > 2, "only colour tags stay unescaped");
     }
 

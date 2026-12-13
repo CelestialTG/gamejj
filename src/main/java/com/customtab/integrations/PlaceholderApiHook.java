@@ -19,6 +19,9 @@ import com.customtab.render.PlaceholderResolver;
 public final class PlaceholderApiHook {
 
     private final Logger logger;
+    /** Prefixes resolved by built-in modules; the PAPI hook must leave them alone. */
+    private static final java.util.Set<String> PLUGIN_OWNED_PREFIXES = java.util.Set.of("anim");
+
     private final boolean present;
     private final Method setPlaceholders;
 
@@ -60,6 +63,10 @@ public final class PlaceholderApiHook {
         }
         return (raw, plugin) -> {
             if (plugin == null) {
+                return "%" + raw + "%";
+            }
+            if (PLUGIN_OWNED_PREFIXES.contains(plugin)) {
+                // Owned by a built-in resolver earlier in the chain; PAPI must not shadow it.
                 return "%" + raw + "%";
             }
             try {

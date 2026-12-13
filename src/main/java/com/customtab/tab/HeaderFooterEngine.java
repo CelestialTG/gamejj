@@ -85,10 +85,12 @@ public final class HeaderFooterEngine {
     /** Updates one player. Main thread. */
     public void update(Player player, int serverOnline) {
         UUID id = player.getUniqueId();
+        // Animations come first: the PAPI hook answers any placeholder that carries a plugin prefix,
+        // and %anim_*% must never be handed to an external expansion.
         PlaceholderResolver context = new PlaceholderResolver.Chain(java.util.List.of(
+                animations.get(),
                 TabContext.forPlayer(player, serverOnline),
-                placeholders.resolverFor(player),
-                animations.get()));
+                placeholders.resolverFor(player)));
 
         // Values are resolved once per player per tick and reused by both sections.
         if (config.header().enabled() && !config.header().lines().isEmpty()) {
@@ -158,10 +160,12 @@ public final class HeaderFooterEngine {
      * @return header and footer text as the player would see them right now
      */
     public Preview preview(Player player, int serverOnline) {
+        // Animations come first: the PAPI hook answers any placeholder that carries a plugin prefix,
+        // and %anim_*% must never be handed to an external expansion.
         PlaceholderResolver context = new PlaceholderResolver.Chain(java.util.List.of(
+                animations.get(),
                 TabContext.forPlayer(player, serverOnline),
-                placeholders.resolverFor(player),
-                animations.get()));
+                placeholders.resolverFor(player)));
         String header = config.header().enabled()
                 ? render(config.header().lines(), context) : "(header disabled)";
         String footer = config.footer().enabled()
