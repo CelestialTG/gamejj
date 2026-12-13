@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUpRight, CalendarDays, Check, CircleHelp, Code2, Gamepad2, TreePine, ExternalLink, MessageCircle, Radio, ShieldCheck, Snowflake, Users } from "lucide-react";
 import Image from "next/image";
 import { site } from "@/config/site";
-import { socials, newsPosts, tiktokVideos } from "@/config/social";
+import { socials, tiktokVideos } from "@/config/social";
+import { getTelegramFeed } from "@/lib/telegram";
 import { CopyIpButton } from "@/components/copy-ip-button";
 
 export function HeroSection() {
@@ -54,11 +55,14 @@ export function JoinSection() {
   </section>;
 }
 
-export function NewsSection() {
+export async function NewsSection() {
+  const { posts, available } = await getTelegramFeed();
+
   return <section className="section news-section" id="news" aria-labelledby="news-title">
     <div className="container">
-      <div className="section-heading news-heading"><div><span className="eyebrow">Сообщество</span><h2 id="news-title">Новости</h2></div><a className="text-link" href={socials.channel.href} target="_blank" rel="noreferrer">Telegram <ArrowUpRight size={15} /></a></div>
-      {newsPosts.length ? <div className="news-grid">{newsPosts.map((post, i) => <article className="news-card" key={`${post.url}-${i}`}>{post.image && <Image src={post.image} alt="" width={800} height={450} loading="lazy" unoptimized />}<div className="news-card-body">{post.date && <span className="news-date"><CalendarDays size={13} />{post.date}</span>}<h3>{post.title ?? "Публикация MoonEclips"}</h3><p>{post.text}</p><a href={post.url} target="_blank" rel="noreferrer">Читать <ArrowUpRight size={14} /></a></div></article>)}</div> : <div className="news-empty"><div className="empty-orbit"><Radio size={24} /></div><div><h3>Публикаций пока нет</h3><p>Следи за новостями в Telegram.</p></div></div>}
+      <div className="section-heading news-heading"><div><span className="eyebrow">Сообщество</span><h2 id="news-title">Новости</h2><p className="news-refresh">Публикации из Telegram · обновление каждые 6 часов</p></div><a className="text-link" href={socials.channel.href} target="_blank" rel="noreferrer">Telegram <ArrowUpRight size={15} /></a></div>
+      {posts.length > 0 && !available && <p className="news-sync-notice" role="status">Не удалось обновить ленту; показаны сохранённые публикации.</p>}
+      {posts.length ? <div className="news-grid">{posts.map((post) => <article className="news-card" key={post.url}>{post.image && <Image src={post.image} alt="" width={800} height={450} loading="lazy" unoptimized />}<div className="news-card-body">{post.date && <span className="news-date"><CalendarDays size={13} />{post.date}</span>}<h3>{post.title}</h3>{post.text && <p>{post.text}</p>}<a href={post.url} target="_blank" rel="noreferrer">Открыть пост <ArrowUpRight size={14} /></a></div></article>)}</div> : <div className="news-empty"><div className="empty-orbit"><Radio size={24} /></div><div><h3>{available ? "В канале пока нет публикаций" : "Лента временно недоступна"}</h3><p><a href={socials.channel.href} target="_blank" rel="noreferrer">Открыть Telegram-канал <ArrowUpRight size={13} /></a></p></div></div>}
     </div>
   </section>;
 }

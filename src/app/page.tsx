@@ -3,6 +3,8 @@ import { ServerMonitor } from "@/components/server-monitor";
 import { StoreSection } from "@/components/store-section";
 import { CaseSection } from "@/components/case-section";
 
+export const revalidate = 21600;
+
 export default function HomePage() {
   return <main>
     <HeroSection />

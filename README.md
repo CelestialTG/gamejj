@@ -22,8 +22,9 @@ npm run start
 
 - `src/config/site.ts` — основной адрес сервера, версии, контакты и навигация.
 - `src/config/donate.ts` — цены, привилегии, их возможности и кейсы.
-- `src/config/social.ts` — Telegram-ссылки и редактируемые списки новостей и TikTok-видео.
-- `public/images/moonlit-winter.jpg` — иллюстрация главного экрана.
+- `src/config/social.ts` — Telegram-ссылки и список TikTok-видео.
+- `src/lib/telegram.ts` — загрузка трёх последних публикаций из публичного Telegram-канала; ISR обновляет страницу раз в 6 часов при следующем запросе. Если Telegram недоступен, показываются три сохранённые публикации.
+- `public/images/moonlit-winter-blue.jpg` — иллюстрация главного экрана.
 - `public/images/moonlit-connect-scene.jpg` — отдельная voxel-сцена для блока подключения.
 - `public/images/mcicons/` — выбранные Minecraft-спрайты из проекта [MCicons](https://github.com/iMumd/mcicons), использованные в рангах и кейсах. Источник, состав и ограничения лицензии: `ASSET-NOTICE-MCICONS.md`.
 

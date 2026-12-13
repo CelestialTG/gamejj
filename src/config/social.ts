@@ -5,6 +5,5 @@ export const socials = {
   purchase: "https://t.me/Rustdsme",
 };
 
-// Заполняйте только опубликованными ссылками. Пустой массив означает, что контент пока не подключён.
-export const newsPosts: { title?: string; text: string; date?: string; url: string; image?: string }[] = [];
+// Добавляйте только опубликованные ролики; новости сайта загружаются из публичного Telegram-канала.
 export const tiktokVideos: { id: string; url: string; title: string }[] = [];
