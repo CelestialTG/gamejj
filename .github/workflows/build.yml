@@ -26,7 +26,18 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Build and test
-        run: gradle --no-daemon --console=plain build
+        run: |
+          set +e
+          gradle --no-daemon --console=plain --continue build > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            # Surface compiler/test errors as check annotations, which stay readable from the API
+            grep -nE "error:|error;|\\.java:[0-9]+|FAILED|Caused by:|Test.*>.*FAILED" build.log | head -60 \
+              | while IFS= read -r line; do echo "::error::$line"; done
+            echo "----- log tail -----"
+            tail -120 build.log
+            exit $code
+          fi
 
       - name: Upload plugin jar
         uses: actions/upload-artifact@v4
