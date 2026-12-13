@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "pickaxe-autoswap",
+	"version": "${version}",
+	"name": "Pickaxe Autoswap",
+	"description": "Автоматически берёт запасную кирку из инвентаря, когда кирка в руке ломается.",
+	"authors": [
+		"gamejj"
+	],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.gamejj.pickaxeautoswap.PickaxeAutoswapMod"
+		],
+		"client": [
+			"com.gamejj.pickaxeautoswap.PickaxeAutoswapClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
