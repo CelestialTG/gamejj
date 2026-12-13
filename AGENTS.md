@@ -38,6 +38,17 @@ BossBar, Nametags, собственный Image Engine (PNG/GIF → bitmap font 
 4. Если CI красный — чинить до перехода к следующей задаче; не накапливать ошибки.
 5. Тесты писать так, чтобы они были осмысленными без сервера: чистая логика — JUnit.
 
+### 3.1 Как читать упавший CI (важно)
+
+1. `gh run list --limit 1 --json databaseId` → id последнего прогона.
+2. `gh run view <id> --json conclusion` → статус.
+3. **Логи напрямую недоступны** (blob-хранилище не резолвится из песочницы), поэтому:
+   `JOBID=$(gh api repos/CelestialTG/gamejj/actions/runs/<id>/jobs --jq '.jobs[0].id')` затем
+   `gh api repos/CelestialTG/gamejj/check-runs/$JOBID/annotations --jq '.[].message'`.
+4. В workflow шаг сборки печатает ошибки через `::error::` — они попадают в аннотации с
+   `файл:строка`. По ним чинить; полный лог — только в UI GitHub.
+5. Если падение не видно в аннотациях — добавить временный шаг-эхо, не гадать.
+
 ## 4. Железные правила кода
 
 ### Потоки
@@ -130,8 +141,8 @@ src/test/java/com/customtab/    core/, config/, render/, tab/
 
 | Этап | Статус | Отчёт |
 |---|---|---|
-| 0 — Каркас | ✅ код; ⏳ CI-подтверждение | — |
-| 1 — Core TAB | ✅ header/footer, группы, шаблоны, reload, preview, тесты; ⏳ CI | `docs/CUSTOMTAB-report-stage1.md` |
+| 0 — Каркас | ✅ закрыт (CI зелёный, jar собирается) | — |
+| 1 — Core TAB | ✅ header/footer, группы, шаблоны, reload, preview, 21 тест, CI зелёный | `docs/CUSTOMTAB-report-stage1.md` |
 | 2 — Image & Pack | ⏳ не начат | — |
 | 3 — Анимации/пресеты | ⏳ не начат | — |
 | 4 — Scoreboard/BossBar/Nametags | ⏳ не начат | — |
