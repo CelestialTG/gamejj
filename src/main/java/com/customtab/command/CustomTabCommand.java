@@ -9,7 +9,6 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import com.customtab.CustomTabPlugin;
 import com.customtab.config.ConfigService;
@@ -60,13 +59,12 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
     }
 
     private void info(CommandSender sender) {
-        JavaPlugin javaPlugin = plugin;
-        sender.sendMessage(Component.text(PREFIX + "CUSTOMTAB v" + javaPlugin.getPluginMeta().getVersion(),
+        sender.sendMessage(Component.text(PREFIX + "CUSTOMTAB v" + plugin.getDescription().getVersion(),
                 NamedTextColor.AQUA));
         sender.sendMessage(Component.text("Modules: " + String.join(", ", plugin.modules().ids()),
                 NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("Server: " + javaPlugin.getServer().getName() + " "
-                + javaPlugin.getServer().getVersion(), NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("Server: " + plugin.getServer().getName() + " "
+                + plugin.getServer().getVersion(), NamedTextColor.GRAY));
     }
 
     private void modules(CommandSender sender) {

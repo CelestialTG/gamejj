@@ -23,7 +23,8 @@ import java.util.regex.Pattern;
  */
 public final class LineTemplate {
 
-    private static final Pattern TOKEN = Pattern.compile("%([A-Za-z0-9_]+)%|<image:([A-Za-z0-9_]+)>");
+    private static final Pattern TOKEN = Pattern.compile("%([^%]*)%|<image:([A-Za-z0-9_]+)>");
+    private static final Pattern VALID_PLACEHOLDER = Pattern.compile("[A-Za-z0-9_]+");
 
     private final String source;
     private final List<Part> parts;
@@ -50,6 +51,10 @@ public final class LineTemplate {
             }
             if (matcher.group(1) != null) {
                 String raw = matcher.group(1);
+                if (!VALID_PLACEHOLDER.matcher(raw).matches()) {
+                    throw new IllegalArgumentException("Invalid placeholder '%" + raw + "%' in '"
+                            + source + "': use letters, digits and underscores only");
+                }
                 int underscore = raw.indexOf('_');
                 String plugin = underscore > 0 ? raw.substring(0, underscore) : null;
                 parts.add(new Part.Placeholder(raw, plugin));

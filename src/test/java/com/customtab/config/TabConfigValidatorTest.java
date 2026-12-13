@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class TabConfigValidatorTest {
 
-    private static Map<String, Object> section(boolean enabled, List<String> lines) {
+    private static Map<String, Object> section(Object enabled, Object lines) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("enabled", enabled);
         map.put("lines", lines);
