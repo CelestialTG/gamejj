@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, CalendarDays, Check, CircleHelp, Clock3, Code2, Gamepad2, TreePine, ExternalLink, MessageCircle, Radio, ShieldCheck, Users } from "lucide-react";
+import { ArrowDown, ArrowUpRight, CalendarDays, Check, CircleHelp, Code2, Gamepad2, TreePine, ExternalLink, MessageCircle, Radio, ShieldCheck, Snowflake, Users } from "lucide-react";
 import Image from "next/image";
 import { site } from "@/config/site";
 import { socials, newsPosts, tiktokVideos } from "@/config/social";
@@ -12,11 +12,11 @@ export function HeroSection() {
     <div className="hero-content container">
       <p className="hero-kicker"><span className="kicker-line" /> MINECRAFT JAVA SERVER <span className="kicker-year">— MOONLIT WINTER</span></p>
       <h1 id="hero-title">ТВОЙ МИР.<br /><span>ТВОИ ПРАВИЛА.</span></h1>
-      <p className="hero-description">Открой для себя MoonEclips — мир Minecraft,<br className="desktop-break" /> где каждое приключение начинается с тебя.</p>
-      <div className="hero-ip"><span className="ip-light" /><span>Адрес сервера</span><code>{site.ip}</code></div>
+      <p className="hero-description">Сервер Minecraft Java Edition. Подключайся<br className="desktop-break" /> по адресу ниже и играй.</p>
+      <div className="hero-ip"><Snowflake className="ip-snowflake" size={14} aria-hidden="true" /><span>Адрес сервера</span><code>{site.ip}</code></div>
       <div className="hero-actions"><CopyIpButton /><a className="button button-glass" href="#join">Как присоединиться <ArrowDown size={16} /></a></div>
     </div>
-    <div className="hero-bottom container"><span className="scroll-cue"><span /> Прокрути вниз</span><span>MAKE THE NIGHT YOURS</span></div>
+    <div className="hero-bottom container"><span className="scroll-cue"><span /> Прокрути вниз</span></div>
   </section>;
 }
 
@@ -27,7 +27,6 @@ export function AboutSection() {
       <div className="about-specs" aria-label="Информация о сервере">
         <div className="spec-row"><span className="spec-icon"><Gamepad2 size={19} /></span><div><small>Издание</small><strong>{site.edition}</strong></div></div>
         <div className="spec-row"><span className="spec-icon"><Code2 size={19} /></span><div><small>Версии</small><strong>{site.versions}</strong></div></div>
-        <div className="spec-row"><span className="spec-icon"><Clock3 size={19} /></span><div><small>Режим работы</small><strong>{site.uptime}</strong></div></div>
         <div className="spec-row"><span className="spec-icon"><ShieldCheck size={19} /></span><div><small>Создатель и поддержка</small><strong>{site.creator}</strong></div><a className="spec-detail spec-contact" href={socials.admin.href} target="_blank" rel="noreferrer">Связаться <ArrowUpRight size={12} /></a></div>
         <div className="spec-address"><span>Подключение</span><code>{site.ip}</code><CopyIpButton compact /></div>
       </div>
@@ -46,7 +45,7 @@ const steps = [
 export function JoinSection() {
   return <section className="section join-section" id="join" aria-labelledby="join-title">
     <div className="container">
-      <div className="join-top"><div><span className="eyebrow">Инструкция для Minecraft Java</span><h2 id="join-title">До встречи<br /><span className="text-ice">в игре.</span></h2></div><div className="join-aside"><span className="join-server-icon"><TreePine size={25} /></span><p>Сервер доступен<br />из Minecraft Java Edition</p></div></div>
+      <div className="join-top"><div><span className="eyebrow">Инструкция для Minecraft Java</span><h2 id="join-title">До встречи<br /><span className="text-ice">в игре.</span></h2></div><div className="join-aside"><span className="join-server-icon"><TreePine size={25} /></span><p>Подключение<br />из Minecraft Java Edition</p></div></div>
       <div className="join-content">
         <ol className="join-steps">{steps.map((step, index) => <li key={step}><span className="step-number">0{index + 1}</span><span className="step-text">{step}</span><Check className="step-check" size={16} /></li>)}</ol>
         <div className="join-connect"><div className="join-connect-art" aria-hidden="true"><Image src="/images/moonlit-connect-scene.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 42vw" /></div><div className="join-connect-copy"><span className="eyebrow">Готов подключиться?</span><strong>{site.ip}</strong><CopyIpButton /></div></div>

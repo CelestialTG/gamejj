@@ -1,12 +1,11 @@
 export const site = {
   name: "MoonEclips",
-  title: "MoonEclips — Minecraft Java сервер под фиолетовой луной",
+  title: "MoonEclips — Minecraft Java Edition сервер",
   description:
-    "MoonEclips — Minecraft Java Edition сервер. Подключайся по адресу mooneclips.millida.host и начинай своё приключение.",
+    "MoonEclips — сервер Minecraft Java Edition. Адрес подключения: mooneclips.millida.host. Поддерживаемые версии: 1.12.1–26.2.",
   ip: "mooneclips.millida.host",
   edition: "Minecraft Java Edition",
   versions: "1.12.1–26.2",
-  uptime: "24/7",
   creator: "@Rustdsme",
   support: "@Rustdsme",
   payment: "+7 978 468-55-26",
