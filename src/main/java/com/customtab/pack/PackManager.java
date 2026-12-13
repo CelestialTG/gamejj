@@ -226,7 +226,11 @@ public final class PackManager {
             graphics.dispose();
         }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        ImageIO.write(page, "png", out);
+        if (!ImageIO.write(page, "png", out)) {
+            // ImageIO returns false when no writer matches the format; without this the build would
+            // silently ship an empty texture and every glyph would be invisible in game.
+            throw new IOException("no PNG writer is available in this JVM");
+        }
         return out.toByteArray();
     }
 

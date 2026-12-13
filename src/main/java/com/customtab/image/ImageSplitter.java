@@ -52,7 +52,7 @@ public final class ImageSplitter {
                     + "; lower resource-pack.assets.target-scale or the source height");
         }
         int width = source.getWidth();
-        int perRow = Math.max(1, maxWidth / cellWidth);
+        int perRow = cellsPerRow(maxWidth, cellWidth);
         int cells = (width + cellWidth - 1) / cellWidth;
 
         List<Row> rows = new ArrayList<>();

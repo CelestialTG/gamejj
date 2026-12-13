@@ -45,6 +45,20 @@ public final class ImageImporter {
             throw new IllegalArgumentException(name + " is " + size + " bytes, budget is "
                     + budget.maxSourceBytes());
         }
+        // Dimensions are checked from the header, before decoding: a 20000x20000 PNG compresses to
+        // under a megabyte but needs 1.6 GB of heap, and ImageIO.read would allocate it first.
+        int[] declared = readDimensions(file);
+        if (declared != null) {
+            if (declared[0] > budget.maxSourceSize() || declared[1] > budget.maxSourceSize()) {
+                throw new IllegalArgumentException(name + " is " + declared[0] + "x" + declared[1]
+                        + ", budget side is " + budget.maxSourceSize());
+            }
+            long pixels = (long) declared[0] * declared[1];
+            if (pixels > (long) budget.maxSourceSize() * budget.maxSourceSize()) {
+                throw new IllegalArgumentException(name + " has " + pixels
+                        + " pixels, budget is " + ((long) budget.maxSourceSize() * budget.maxSourceSize()));
+            }
+        }
         BufferedImage image = ImageIO.read(file.toFile());
         if (image == null) {
             throw new IllegalArgumentException(name + " is not a readable image");
@@ -60,6 +74,36 @@ public final class ImageImporter {
                     + "); lower target-scale or split the image");
         }
         return scaled;
+    }
+
+    /**
+     * Reads the width and height from the file header without decoding the image.
+     *
+     * @return {@code {width, height}}, or {@code null} when the format is not PNG (GIF is decoded by
+     *         ImageIO directly; the post-decode checks still apply)
+     */
+    private static int[] readDimensions(Path file) {
+        try (javax.imageio.stream.ImageInputStream stream =
+                     javax.imageio.ImageIO.createImageInputStream(file.toFile())) {
+            if (stream == null) {
+                return null;
+            }
+            java.util.Iterator<javax.imageio.ImageReader> readers =
+                    javax.imageio.ImageIO.getImageReaders(stream);
+            if (!readers.hasNext()) {
+                return null;
+            }
+            javax.imageio.ImageReader reader = readers.next();
+            try {
+                reader.setInput(stream, true, true);
+                return new int[] {reader.getWidth(0), reader.getHeight(0)};
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            // A header that cannot be read is not an error here: the decode below reports it.
+            return null;
+        }
     }
 
     /** Nearest-neighbour scaling: exact pixels, no blur on pixel art. */
