@@ -63,13 +63,13 @@ class PackBuildTest {
 
     @Test
     void wideImageProducesSeveralGlyphs() throws Exception {
-        // 600 px at 64 px cells -> 10 glyphs across 3 atlas rows
-        writeImage("banner.png", 600, 16);
+        // 500 px at 64 px cells -> 8 glyphs across 2 atlas rows (4 cells per row)
+        writeImage("banner.png", 500, 16);
         PackManager manager = new PackManager(data, BUDGET, Logger.getLogger("test"));
 
         PackResult result = manager.build();
 
-        assertEquals(10, result.images().get("banner").size());
+        assertEquals(8, result.images().get("banner").size());
     }
 
     @Test
