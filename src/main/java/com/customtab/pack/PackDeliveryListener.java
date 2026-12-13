@@ -3,6 +3,7 @@ package com.customtab.pack;
 import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.logging.Logger;
 
 import org.bukkit.event.Event;
 import org.bukkit.event.Listener;
@@ -19,7 +20,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class PackDeliveryListener implements Listener {
 
     private final PackDelivery delivery;
-    private final Logger logger = java.util.logging.Logger.getLogger("CustomTAB");
+    private static final Logger LOGGER = Logger.getLogger("CustomTAB");
 
     public PackDeliveryListener(PackDelivery delivery) {
         this.delivery = delivery;
@@ -34,7 +35,7 @@ public final class PackDeliveryListener implements Listener {
                     Class.forName("io.papermc.paper.event.player.PlayerResourcePackStatusEvent");
             eventClass = resolved;
         } catch (ClassNotFoundException e) {
-            logger.info("Resource pack status event is not available; pack status stays unknown.");
+            LOGGER.info("Resource pack status event is not available; pack status stays unknown.");
             return false;
         }
         EventExecutor executor = (listener, event) -> handle(event);
@@ -52,7 +53,7 @@ public final class PackDeliveryListener implements Listener {
             Object status = getStatus.invoke(event);
             delivery.onStatus((UUID) getId.invoke(event), playerId, map(status.toString()));
         } catch (ReflectiveOperationException | RuntimeException e) {
-            logger.fine("Could not read resource pack status: " + e);
+            LOGGER.fine("Could not read resource pack status: " + e);
         }
     }
 
