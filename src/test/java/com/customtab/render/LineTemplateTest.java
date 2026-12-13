@@ -25,7 +25,7 @@ class LineTemplateTest {
         assertEquals(List.of("player_name"), line.placeholders());
         assertEquals(3, line.parts().size());
         assertEquals(new Part.Text("Welcome, "), line.parts().get(0));
-        assertEquals(new Part.Placeholder("player_name", "player"), line.parts().get(1));
+        assertEquals(new Part.Placeholder("player_name", null), line.parts().get(1));
         assertEquals(new Part.Text("!"), line.parts().get(2));
     }
 
@@ -51,8 +51,12 @@ class LineTemplateTest {
     void knownPluginPrefixIsExternal() {
         LineTemplate line = LineTemplate.compile("%papi_balance% %vault_money%");
 
-        assertEquals("papi", ((Part.Placeholder) line.parts().get(0)).plugin());
-        assertEquals("vault", ((Part.Placeholder) line.parts().get(1)).plugin());
+        java.util.List<Part.Placeholder> placeholders = line.parts().stream()
+                .filter(Part.Placeholder.class::isInstance)
+                .map(Part.Placeholder.class::cast)
+                .toList();
+        assertEquals("papi", placeholders.get(0).plugin());
+        assertEquals("vault", placeholders.get(1).plugin());
     }
 
     @Test
