@@ -139,20 +139,21 @@ public record RootConfig(
          * @param maxGlyphsPerImage glyphs per image
          * @param maxGlyphsTotal    glyphs per pack
          * @param targetScale       source pixels to output pixels
+         * @param maxFrames         animation frames taken from one GIF
          */
         public record Assets(long maxSourceBytes, int maxSourceSize, int maxGlyphHeight,
                              int maxGlyphWidth, int maxGlyphsPerImage, int maxGlyphsTotal,
-                             int targetScale) {
+                             int targetScale, int maxFrames) {
 
             public static Assets defaults() {
-                return new Assets(8L * 1024 * 1024, 2048, 64, 64, 4000, 6000, 2);
+                return new Assets(8L * 1024 * 1024, 2048, 64, 64, 4000, 6000, 2, 16);
             }
 
             /** Converts to the engine budget, validating ranges in one place. */
             public com.customtab.image.AssetBudget toBudget() {
                 return new com.customtab.image.AssetBudget(maxSourceBytes, maxSourceSize,
                         maxGlyphHeight, maxGlyphWidth, maxGlyphsPerImage, maxGlyphsTotal, 2048,
-                        targetScale);
+                        targetScale, maxFrames);
             }
         }
     }

@@ -15,6 +15,7 @@ package com.customtab.image;
  * @param maxGlyphsTotal      hard cap on glyphs for the whole pack (Unicode PUA space headroom)
  * @param atlasPageSize       side length of one atlas PNG page, in pixels
  * @param targetScale         display scale: every source pixel becomes this many output pixels
+ * @param maxFrames           hard cap on animation frames taken from one GIF
  */
 public record AssetBudget(
         long maxSourceBytes,
@@ -24,7 +25,8 @@ public record AssetBudget(
         int maxGlyphsPerImage,
         int maxGlyphsTotal,
         int atlasPageSize,
-        int targetScale) {
+        int targetScale,
+        int maxFrames) {
 
     public static final AssetBudget DEFAULT = new AssetBudget(
             8L * 1024 * 1024,
@@ -34,12 +36,13 @@ public record AssetBudget(
             4000,
             6000,
             2048,
-            2);
+            2,
+            16);
 
     public AssetBudget {
         if (maxSourceBytes <= 0 || maxSourceSize <= 0 || maxGlyphHeight <= 0 || maxGlyphWidth <= 0
                 || maxGlyphsPerImage <= 0 || maxGlyphsTotal <= 0 || atlasPageSize <= 0
-                || targetScale <= 0) {
+                || targetScale <= 0 || maxFrames <= 0) {
             throw new IllegalArgumentException("all budget limits must be positive");
         }
         // Client hard limit: a bitmap glyph taller than 256 px is not addressable.
@@ -48,6 +51,9 @@ public record AssetBudget(
         }
         if (maxGlyphWidth > 256) {
             throw new IllegalArgumentException("maxGlyphWidth must be <= 256 (client limit)");
+        }
+        if (maxFrames > 64) {
+            throw new IllegalArgumentException("maxFrames must be <= 64");
         }
         if (atlasPageSize > 8192) {
             throw new IllegalArgumentException("atlasPageSize must be <= 8192");

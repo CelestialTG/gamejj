@@ -40,6 +40,8 @@ resource-pack:
     max-glyphs-per-image: 4000
     max-glyphs-total: 6000
     target-scale: 2
+    # Animation frames taken from one GIF (extra frames are dropped); 16 is a good default.
+    max-frames: 16
 
 diagnostics:
   log-validation: true

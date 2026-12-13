@@ -25,7 +25,7 @@ class PackBuildTest {
 
     /** cell = 64 px wide, scale 1, so an 8 px logo is a single glyph. */
     private static final AssetBudget BUDGET = new AssetBudget(
-            1024 * 1024, 512, 32, 64, 4000, 6000, 2048, 1);
+            1024 * 1024, 512, 32, 64, 4000, 6000, 2048, 1, 16);
 
     @TempDir
     Path data;

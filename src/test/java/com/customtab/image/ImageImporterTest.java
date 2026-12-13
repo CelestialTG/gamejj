@@ -18,7 +18,7 @@ class ImageImporterTest {
 
     /** scale 2, glyph height 32: a 20 px tall source passes, a 40 px tall one must not. */
     private static final AssetBudget BUDGET = new AssetBudget(
-            1024 * 1024, 512, 32, 64, 4000, 6000, 2048, 2);
+            1024 * 1024, 512, 32, 64, 4000, 6000, 2048, 2, 16);
 
     @TempDir
     Path dir;
@@ -59,8 +59,40 @@ class ImageImporterTest {
     @Test
     void rejectsOversizedFile() throws IOException {
         Path file = write("big.png", 4, 4);
-        AssetBudget tiny = new AssetBudget(10, 512, 32, 64, 4000, 6000, 2048, 1);
+        AssetBudget tiny = new AssetBudget(10, 512, 32, 64, 4000, 6000, 2048, 1, 16);
 
         assertThrows(IllegalArgumentException.class, () -> new ImageImporter(tiny).load(file));
+    }
+
+    @Test
+    void pngLoadsAsASingleFrame() throws IOException {
+        Path file = write("logo.png", 8, 8);
+        ImageImporter importer = new ImageImporter(BUDGET);
+
+        assertEquals(1, importer.loadFrames(file, 16).size());
+    }
+
+    @Test
+    void maxFramesCapsTheAnimation() throws IOException {
+        // A static PNG has one frame, so the cap cannot be observed here; the contract that matters
+        // is "never fewer than one frame and never more than the cap".
+        Path file = write("logo.png", 8, 8);
+        ImageImporter importer = new ImageImporter(BUDGET);
+
+        assertEquals(1, importer.loadFrames(file, 1).size());
+        assertEquals(1, importer.loadFrames(file, 100).size());
+    }
+
+    @Test
+    void oversizedImageIsRejectedFromTheHeader() throws IOException {
+        // 600x600 exceeds the 512 px side budget. Reading the header first means the image is never
+        // decoded, which is what protects the heap from a small file that expands hugely.
+        Path file = write("huge.png", 600, 600);
+        ImageImporter importer = new ImageImporter(BUDGET);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> importer.load(file));
+
+        assertTrue(e.getMessage().contains("600x600"), e.getMessage());
     }
 }

@@ -24,6 +24,13 @@ public final class PackModule extends AbstractModule {
 
     public static final String ID = "pack";
 
+    /**
+     * How long one GIF frame is shown. Deliberately fixed: the client draws glyph runs, so the
+     * server only decides which run to send, and a per-image frame rate would need a packet per
+     * image. 100 ms = 10 FPS, smooth enough for a logo and cheap on bandwidth.
+     */
+    private static final long FRAME_MILLIS = 100;
+
     private final JavaPlugin plugin;
     private final AssetBudget budget;
     private final java.util.function.Supplier<com.customtab.config.RootConfig> rootConfig;
@@ -118,7 +125,7 @@ public final class PackModule extends AbstractModule {
         }
         current.buildAsync(result -> {
             if (result.ok()) {
-                glyphs = new GlyphRenderer(result.result().images(), true);
+                glyphs = new GlyphRenderer(result.result().frames(), true, FRAME_MILLIS);
             }
             callback.accept(result);
         });

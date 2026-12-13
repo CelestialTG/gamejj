@@ -147,6 +147,8 @@ public final class ConfigValidator {
                 "resource-pack.assets.max-glyphs-total", problems);
         int targetScale = intValue(assetsRaw.get("target-scale"), defaults.assets().targetScale(),
                 "resource-pack.assets.target-scale", problems);
+        int maxFrames = intValue(assetsRaw.get("max-frames"), defaults.assets().maxFrames(),
+                "resource-pack.assets.max-frames", problems);
 
         try {
             return new RootConfig.ResourcePack(enabled, hosting,
@@ -154,7 +156,8 @@ public final class ConfigValidator {
                     new RootConfig.ResourcePack.External(url, sha1),
                     new RootConfig.ResourcePack.Delivery(prompt, required, sendOnJoin),
                     new RootConfig.ResourcePack.Assets(maxSourceBytes, maxSourceSize, maxGlyphHeight,
-                            maxGlyphWidth, maxGlyphsPerImage, maxGlyphsTotal, targetScale));
+                            maxGlyphWidth, maxGlyphsPerImage, maxGlyphsTotal, targetScale,
+                            maxFrames));
         } catch (IllegalArgumentException e) {
             problems.add("resource-pack: " + e.getMessage());
             return defaults;

@@ -109,7 +109,7 @@ public final class PackManager {
             throw new IllegalStateException("no images found in " + imagesDirectory);
         }
 
-        Map<String, BufferedImage> scaled = new LinkedHashMap<>();
+        Map<String, List<BufferedImage>> scaled = new LinkedHashMap<>();
         List<String> warnings = new ArrayList<>();
         for (Path source : sources) {
             String name = ImageImporter.baseName(source.getFileName().toString());
@@ -117,12 +117,15 @@ public final class PackManager {
                 throw new IllegalStateException("duplicate image name '" + name
                         + "' (for example logo.png and logo.gif)");
             }
-            scaled.put(name, importer.load(source));
+            List<BufferedImage> frames = importer.loadFrames(source, budget.maxFrames());
+            scaled.put(name, frames);
         }
 
         Map<String, Integer> cellCounts = new LinkedHashMap<>();
-        for (Map.Entry<String, BufferedImage> entry : scaled.entrySet()) {
-            int cells = ImageSplitter.cellCount(entry.getValue(), budget.maxGlyphWidth());
+        for (Map.Entry<String, List<BufferedImage>> entry : scaled.entrySet()) {
+            // Every frame must have the same width, otherwise the glyph run lengths differ and the
+            // animation would jump; the first frame defines the shape.
+            int cells = ImageSplitter.cellCount(entry.getValue().get(0), budget.maxGlyphWidth());
             if (cells > budget.maxGlyphsPerImage()) {
                 throw new IllegalStateException("image '" + entry.getKey() + "' needs " + cells
                         + " glyphs, per-image limit is " + budget.maxGlyphsPerImage()
@@ -130,47 +133,77 @@ public final class PackManager {
             }
             cellCounts.put(entry.getKey(), cells);
         }
-        Map<String, List<Integer>> codes = GlyphAllocator.allocate(cellCounts,
+        // Each frame needs its own codes: a frame is a separate image on the atlas, so the total is
+        // frames x cells and the allocator must see the real demand.
+        Map<String, Integer> totalCells = new LinkedHashMap<>();
+        for (Map.Entry<String, List<BufferedImage>> entry : scaled.entrySet()) {
+            totalCells.put(entry.getKey(),
+                    cellCounts.get(entry.getKey()) * entry.getValue().size());
+        }
+        Map<String, List<Integer>> codes = GlyphAllocator.allocate(totalCells,
                 GlyphAllocator.FIRST_CODE_POINT, budget.maxGlyphsTotal());
 
         List<PackFilesystem.Entry> entries = new ArrayList<>();
         List<Map<String, Object>> fontProviders = new ArrayList<>();
         int atlasCount = 0;
 
-        for (Map.Entry<String, BufferedImage> entry : scaled.entrySet()) {
+        // image name -> one glyph run per frame. A still image has exactly one run, so the render
+        // path is identical for both cases and only the frame index differs.
+        Map<String, List<List<Integer>>> frameCodes = new LinkedHashMap<>();
+        for (Map.Entry<String, List<BufferedImage>> entry : scaled.entrySet()) {
             String name = entry.getKey();
-            BufferedImage image = entry.getValue();
-            List<ImageSplitter.Row> sheet = ImageSplitter.sheet(image, ATLAS, budget.maxGlyphHeight(),
-                    budget.maxGlyphWidth());
+            List<BufferedImage> frames = entry.getValue();
+            List<List<Integer>> runs = new ArrayList<>(frames.size());
             List<Integer> imageCodes = codes.get(name);
-            int pageIndex = 0;
-
-            int codeIndex = 0;
-            for (ImageSplitter.Row row : sheet) {
-                int from = codeIndex;
-                int to = Math.min(codeIndex + row.cells().size(), imageCodes.size());
-                List<Integer> rowCodes = imageCodes.subList(from, to);
-                if (rowCodes.isEmpty()) {
+            int perFrame = cellCounts.get(name);
+            int frameIndex = 0;
+            for (BufferedImage image : frames) {
+                // Frames are numbered on the atlas: frame 2 of image "logo" is page logo_f2_0.png.
+                // Each frame carries the same number of cells, so its slice is fixed-width.
+                int from = frameIndex * perFrame;
+                int to = Math.min(from + perFrame, imageCodes.size());
+                if (from >= to) {
                     break;
                 }
-                String texture = "assets/customtab/textures/font/" + sanitize(name) + "_" + pageIndex + ".png";
-                byte[] atlas = renderAtlas(row, image.getHeight());
-                if (atlas.length == 0) {
-                    throw new IllegalStateException("atlas for '" + name + "' row " + pageIndex
-                            + " does not fit a " + ATLAS + " px page");
+                List<Integer> frameGlyphs = new ArrayList<>(to - from);
+                List<ImageSplitter.Row> sheet = ImageSplitter.sheet(image, ATLAS,
+                        budget.maxGlyphHeight(), budget.maxGlyphWidth());
+                int pageIndex = 0;
+                int codeIndex = 0;
+                for (ImageSplitter.Row row : sheet) {
+                    int rowFrom = codeIndex;
+                    int rowTo = Math.min(codeIndex + row.cells().size(),
+                            to - from);
+                    if (rowTo <= rowFrom) {
+                        break;
+                    }
+                    List<Integer> rowCodes = imageCodes.subList(from + rowFrom, from + rowTo);
+                    String texture = "assets/customtab/textures/font/" + sanitize(name)
+                            + (frames.size() > 1 ? "_f" + frameIndex : "") + "_" + pageIndex + ".png";
+                    byte[] atlas = renderAtlas(row, image.getHeight());
+                    if (atlas.length == 0) {
+                        throw new IllegalStateException("atlas for '" + name + "' frame " + frameIndex
+                                + " row " + pageIndex + " does not fit a " + ATLAS + " px page");
+                    }
+                    entries.add(new PackFilesystem.Entry(texture, atlas));
+                    fontProviders.add(PackJson.provider(
+                            "customtab:font/" + sanitize(name)
+                                    + (frames.size() > 1 ? "_f" + frameIndex : "") + "_" + pageIndex
+                                    + ".png",
+                            0, image.getHeight(), List.of(rowCodes)));
+                    frameGlyphs.addAll(rowCodes);
+                    pageIndex++;
+                    atlasCount++;
+                    codeIndex = rowTo;
                 }
-                entries.add(new PackFilesystem.Entry(texture, atlas));
-                fontProviders.add(PackJson.provider(
-                        "customtab:font/" + sanitize(name) + "_" + pageIndex + ".png",
-                        0, image.getHeight(), List.of(rowCodes)));
-                pageIndex++;
-                atlasCount++;
-                codeIndex = to;
+                if (frameGlyphs.size() < perFrame) {
+                    warnings.add("image '" + name + "' frame " + frameIndex + " exposes "
+                            + frameGlyphs.size() + " of " + perFrame + " glyphs");
+                }
+                runs.add(List.copyOf(frameGlyphs));
+                frameIndex++;
             }
-            if (codeIndex < imageCodes.size()) {
-                warnings.add("image '" + name + "' exposes " + codeIndex + " of "
-                        + imageCodes.size() + " glyphs");
-            }
+            frameCodes.put(name, List.copyOf(runs));
         }
 
         long version = nextVersion();
@@ -182,7 +215,7 @@ public final class PackManager {
         PackFilesystem.writeZip(target, entries);
         String sha1 = PackFilesystem.sha1(target);
         PackResult result = new PackResult(target, sha1, version, codes,
-                maxCellHeight(scaled), List.copyOf(warnings));
+                maxCellHeight(scaled), List.copyOf(warnings), frameCodes);
         versions.published(new PackVersion(version, target, sha1, Files.size(target)));
         lastResult = result;
         lastError = null;
@@ -201,8 +234,9 @@ public final class PackManager {
         }
     }
 
-    private static int maxCellHeight(Map<String, BufferedImage> scaled) {
-        return scaled.values().stream().mapToInt(BufferedImage::getHeight).max().orElse(0);
+    private static int maxCellHeight(Map<String, List<BufferedImage>> scaled) {
+        return scaled.values().stream().flatMap(List::stream).mapToInt(BufferedImage::getHeight)
+                .max().orElse(0);
     }
 
     /**
