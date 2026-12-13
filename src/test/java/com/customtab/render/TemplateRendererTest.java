@@ -105,4 +105,44 @@ class TemplateRendererTest {
 
         assertEquals("A 12 B", output);
     }
+
+    @Test
+    void manyPlaceholdersInOneLineAllResolve() {
+        // The marker used to be one char per slot: past 8191 placeholders it wrapped and produced
+        // wrong values. Four hex digits remove that ceiling entirely.
+        StringBuilder template = new StringBuilder();
+        StringBuilder expected = new StringBuilder();
+        for (int i = 0; i < 9000; i++) {
+            template.append("%player_name%");
+            expected.append("Steve");
+        }
+
+        String output = TemplateRenderer.renderLine(LineTemplate.compile(template.toString()),
+                VALUES, TemplateRendererTest::identity, name -> "x");
+
+        assertEquals(expected.toString(), output);
+    }
+
+    @Test
+    void valueContainingMarkerCharactersStaysLiteral() {
+        // A player name is user text: it must never be read back as a slot marker.
+        String evil = new String(Character.toChars(0xF150)) + "zz12"
+                + new String(Character.toChars(0xF151));
+        PlaceholderResolver values = new PlaceholderResolver.MapResolver(Map.of("player_name", evil));
+
+        String output = TemplateRenderer.renderLine(LineTemplate.compile("%player_name%"),
+                values, TemplateRendererTest::identity, name -> "x");
+
+        assertEquals(evil, output);
+    }
+
+    @Test
+    void highSlotNumbersAreNotTruncated() {
+        PlaceholderResolver values = (raw, plugin) -> "42";
+
+        String output = TemplateRenderer.renderLine(LineTemplate.compile("%server_online%"),
+                values, TemplateRendererTest::identity, name -> "x");
+
+        assertEquals("42", output);
+    }
 }

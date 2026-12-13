@@ -21,7 +21,6 @@ import com.customtab.render.PlaceholderResolver;
 import com.customtab.render.TemplateRenderer;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 
 /**
  * Renders and sends the TAB header/footer with change detection.
@@ -102,11 +101,6 @@ public final class HeaderFooterEngine {
         }
     }
 
-    /** Cheap identity of the rendered output: JSON of the parsed component. */
-    private String diffKey(String markup) {
-        return GsonComponentSerializer.gson().serialize(MiniMessages.parse(markup));
-    }
-
     /** Updates one player. Main thread. */
     public void update(Player player, int serverOnline) {
         UUID id = player.getUniqueId();
@@ -170,10 +164,11 @@ public final class HeaderFooterEngine {
                                boolean header) {
         long started = System.nanoTime();
         String markup = render(section.lines(), context);
-        String key = diffKey(markup);
-        boolean changed = !key.equals(cache.get(id));
+        // The markup itself is the change key: identical markup parses to an identical component,
+        // and comparing two strings is far cheaper than parsing twice per player per interval.
+        boolean changed = !markup.equals(cache.get(id));
         if (changed) {
-            cache.put(id, key);
+            cache.put(id, markup);
             send(player, markup, header);
         }
         metrics.recordRender(System.nanoTime() - started, changed);

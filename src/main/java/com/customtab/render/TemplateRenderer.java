@@ -97,8 +97,15 @@ public final class TemplateRenderer {
         return splice(markup.toString(), values);
     }
 
+    /**
+     * Marker for one slot: {@code MARK_START <4 hex digits> MARK_END}.
+     *
+     * <p>Fixed four digits, not one char: a single char overflows past {@code U+FFFF} beyond 8191
+     * placeholders, and splitting a line into two chars lets the marker collide with self-contained
+     * player text (a name that happens to contain the marker characters).
+     */
     private static String marker(int slot) {
-        return new StringBuilder(3).append(MARK_START).append((char) (0xE000 + slot)).append(MARK_END).toString();
+        return MARK_START + String.format(java.util.Locale.ROOT, "%04x", slot) + MARK_END;
     }
 
     private static String splice(String markup, List<String> values) {
@@ -106,15 +113,30 @@ public final class TemplateRenderer {
         int index = 0;
         while (index < markup.length()) {
             char current = markup.charAt(index);
-            if (current == MARK_START && index + 2 < markup.length() && markup.charAt(index + 2) == MARK_END) {
-                int slot = markup.charAt(index + 1) - 0xE000;
-                result.append(slot >= 0 && slot < values.size() ? values.get(slot) : "");
-                index += 3;
-            } else {
-                result.append(current);
-                index++;
+            if (current == MARK_START && index + 5 < markup.length() && markup.charAt(index + 5) == MARK_END) {
+                int slot = hex(markup, index + 1);
+                if (slot >= 0) {
+                    result.append(slot < values.size() ? values.get(slot) : "");
+                    index += 6;
+                    continue;
+                }
             }
+            result.append(current);
+            index++;
         }
         return result.toString();
+    }
+
+    /** Parses four hex digits; a malformed marker is treated as literal text, never as a slot. */
+    private static int hex(String markup, int from) {
+        int value = 0;
+        for (int i = from; i < from + 4; i++) {
+            int digit = Character.digit(markup.charAt(i), 16);
+            if (digit < 0) {
+                return -1;
+            }
+            value = value * 16 + digit;
+        }
+        return value;
     }
 }
