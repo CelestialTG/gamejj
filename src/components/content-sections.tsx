@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, CalendarDays, Check, CircleHelp, Clock3, Code2, Gamepad2, ExternalLink, MessageCircle, Radio, ShieldCheck, Users } from "lucide-react";
+import { ArrowDown, ArrowUpRight, CalendarDays, Check, CircleHelp, Clock3, Code2, Gamepad2, TreePine, ExternalLink, MessageCircle, Radio, ShieldCheck, Users } from "lucide-react";
 import Image from "next/image";
 import { site } from "@/config/site";
 import { socials, newsPosts, tiktokVideos } from "@/config/social";
@@ -46,7 +46,7 @@ const steps = [
 export function JoinSection() {
   return <section className="section join-section" id="join" aria-labelledby="join-title">
     <div className="container">
-      <div className="join-top"><div><span className="eyebrow">Инструкция для Minecraft Java</span><h2 id="join-title">До встречи<br /><span className="text-ice">в игре.</span></h2></div><div className="join-aside"><span className="join-server-icon"><Gamepad2 size={25} /></span><p>Сервер доступен<br />из Minecraft Java Edition</p></div></div>
+      <div className="join-top"><div><span className="eyebrow">Инструкция для Minecraft Java</span><h2 id="join-title">До встречи<br /><span className="text-ice">в игре.</span></h2></div><div className="join-aside"><span className="join-server-icon"><TreePine size={25} /></span><p>Сервер доступен<br />из Minecraft Java Edition</p></div></div>
       <div className="join-content">
         <ol className="join-steps">{steps.map((step, index) => <li key={step}><span className="step-number">0{index + 1}</span><span className="step-text">{step}</span><Check className="step-check" size={16} /></li>)}</ol>
         <div className="join-connect"><div className="join-connect-art" aria-hidden="true"><Image src="/images/moonlit-connect-scene.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 42vw" /></div><div className="join-connect-copy"><span className="eyebrow">Готов подключиться?</span><strong>{site.ip}</strong><CopyIpButton /></div></div>

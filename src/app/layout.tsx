@@ -8,6 +8,7 @@ import "@fontsource/silkscreen/400.css";
 import "./globals.css";
 import { site } from "@/config/site";
 import { SiteHeader } from "@/components/site-header";
+import { Snowfall } from "@/components/snowfall";
 
 const publicSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 const metadataBase = publicSiteUrl ? new URL(publicSiteUrl) : undefined;
@@ -33,9 +34,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#080714",
+  themeColor: "#07121f",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ru"><body><SiteHeader />{children}</body></html>;
+  return <html lang="ru"><body><Snowfall /><SiteHeader />{children}</body></html>;
 }
