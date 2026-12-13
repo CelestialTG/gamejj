@@ -1,6 +1,5 @@
 package com.customtab.preset;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -23,9 +22,5 @@ public record Preset(String name, String description, Map<String, String> files)
         if (files.isEmpty()) {
             throw new IllegalArgumentException("preset '" + name + "' has no files");
         }
-    }
-
-    public List<String> targets() {
-        return List.copyOf(files.values());
     }
 }

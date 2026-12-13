@@ -17,6 +17,14 @@ public final class AnimationConfig {
     /** Hard cap on frames per cycle: at 2 ticks/frame this is ~2 minutes of animation. */
     public static final int MAX_FRAMES_PER_CYCLE = 240;
 
+    /**
+     * Ids must be addressable from a template, and the template grammar is the single source of
+     * truth for what an id may look like. An id outside this rule (or {@code enabled}, which the
+     * file format reserves) is reported at load time instead of silently never resolving.
+     */
+    private static final java.util.regex.Pattern VALID_ID =
+            java.util.regex.Pattern.compile("[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*");
+
     private AnimationConfig() {
     }
 
@@ -31,10 +39,15 @@ public final class AnimationConfig {
 
         for (Map.Entry<String, Object> entry : raw.entrySet()) {
             String id = entry.getKey();
+            String path = "animations." + id;
             if (id.equals("enabled")) {
                 continue;
             }
-            String path = "animations." + id;
+            if (!VALID_ID.matcher(id).matches()) {
+                problems.add(path + ": id must be letters, digits, '_' and '-' between them"
+                        + " (it has to be addressable as %anim:" + id + "%)");
+                continue;
+            }
             if (!(entry.getValue() instanceof Map<?, ?> map)) {
                 problems.add(path + " must be a section");
                 continue;
@@ -67,6 +80,10 @@ public final class AnimationConfig {
         if (maxFrames > MAX_FRAMES_PER_CYCLE) {
             problems.add(path + ".max-frames must be <= " + MAX_FRAMES_PER_CYCLE);
             maxFrames = MAX_FRAMES_PER_CYCLE;
+        }
+        if (maxFrames < 1) {
+            problems.add(path + ".max-frames must be >= 1");
+            maxFrames = 1;
         }
 
         List<String> frames = new ArrayList<>();
@@ -135,12 +152,17 @@ public final class AnimationConfig {
             }
         }
 
+        if (type == AnimationType.PULSE && colorA.equals(colorB)) {
+            problems.add(path + ": color-a and color-b are the same (" + colorA
+                    + "), the pulse will not be visible");
+        }
+
         // Cycle length is expressed in visible characters, not UTF-16 units, so emoji never make a
         // cycle twice as long as the admin sees in the file.
         int visible = text.codePointCount(0, text.length());
         int framesPerCycle = switch (type) {
             case FRAMES -> Math.max(1, frames.size());
-            case TYPEWRITER -> Math.max(1, visible + 2); // extra hold frames
+            case TYPEWRITER -> Math.max(1, visible + AnimationDefinition.TYPEWRITER_HOLD_FRAMES);
             case GRADIENT -> Math.max(2, visible * 2);
             case PULSE -> 2;
         };
@@ -148,6 +170,13 @@ public final class AnimationConfig {
             problems.add(path + ": cycle of " + framesPerCycle + " frames exceeds "
                     + MAX_FRAMES_PER_CYCLE);
             framesPerCycle = MAX_FRAMES_PER_CYCLE;
+        }
+        // The timeline derives the hold from the cycle; a cycle that is too short for the text would
+        // make revealedChars() return the whole text on every frame (no animation at all).
+        if (type == AnimationType.TYPEWRITER && visible > 0
+                && framesPerCycle <= visible) {
+            problems.add(path + ": cycle of " + framesPerCycle + " frames cannot animate a text of "
+                    + visible + " characters");
         }
 
         return new AnimationDefinition(id, type, frames, text, colors, colorA, colorB,

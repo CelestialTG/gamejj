@@ -8,13 +8,15 @@ import java.util.Objects;
  *
  * @param id       unique name used in templates as {@code %anim:id%}
  * @param type     animation kind
- * @param frames   literal frame texts (FRAMES); empty for the computed types
+ * @param frames   frame markup (FRAMES); written by the administrator in the config, so MiniMessage
+ *                 tags are kept as tags; empty for the computed types
  * @param text     source text (TYPEWRITER/GRADIENT/PULSE)
  * @param colors   gradient stops as #RRGGBB (GRADIENT)
  * @param colorA   first colour of the pulse (PULSE)
  * @param colorB   second colour of the pulse (PULSE)
  * @param interval ticks between two frames (>= {@link #MIN_INTERVAL})
- * @param framesPerCycle total frames in one loop; for TYPEWRITER it is text length + pause
+ * @param framesPerCycle total frames in one loop; for TYPEWRITER it is
+ *                 text length + {@link #TYPEWRITER_HOLD_FRAMES}
  */
 public record AnimationDefinition(
         String id,
@@ -29,6 +31,9 @@ public record AnimationDefinition(
 
     /** Lower bound for the interval: one refresh per tick is the server's practical maximum. */
     public static final int MIN_INTERVAL = 1;
+
+    /** Frames a finished typewriter text stays on screen before the cycle restarts. */
+    public static final int TYPEWRITER_HOLD_FRAMES = 2;
 
     public AnimationDefinition {
         Objects.requireNonNull(id, "id");
@@ -50,10 +55,5 @@ public record AnimationDefinition(
         if (type == AnimationType.GRADIENT && colors.size() < 2) {
             throw new IllegalArgumentException("animation '" + id + "': GRADIENT needs two or more colours");
         }
-    }
-
-    /** Ordered frame texts; for computed types the timeline is built in the renderer. */
-    public List<String> orderedFrames() {
-        return frames;
     }
 }

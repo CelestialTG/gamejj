@@ -29,6 +29,7 @@ public final class AnimationRenderer {
         return definitions.containsKey(id);
     }
 
+    /** Animation ids, recomputed on each call: for commands and diagnostics only, not hot. */
     public List<String> ids() {
         return List.copyOf(definitions.keySet());
     }
@@ -44,6 +45,8 @@ public final class AnimationRenderer {
             return null;
         }
         int frame = AnimationTimeline.frame(definition, serverTick);
+        // The builder is only invoked on a cache miss: one render per (animation, frame) for the whole
+        // server, however many players and however many lines reference it.
         return cache.frame(id, frame, ignored -> build(definition, frame));
     }
 

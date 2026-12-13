@@ -64,6 +64,9 @@ public final class AnimationTimeline {
         if (length == 0) {
             return 0;
         }
+        // The cycle length is owned by AnimationConfig (length + TYPEWRITER_HOLD_FRAMES). Deriving the
+        // hold here as "cycle - length" meant the two places could disagree; the parser now compares
+        // the configured cycle against the text and rejects a mismatch.
         int hold = Math.max(1, framesPerCycle - length);
         if (frame >= length) {
             return frame < length + hold ? length : 0;

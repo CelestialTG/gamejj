@@ -73,6 +73,18 @@ class AnimationTimelineTest {
     }
 
     @Test
+    void typewriterCycleIsTextLengthPlusHold() {
+        // AnimationConfig builds the cycle as "visible characters + TYPEWRITER_HOLD_FRAMES"; the
+        // timeline derives the hold from the same cycle, so the two must agree.
+        int visible = 4;
+        int cycle = visible + AnimationDefinition.TYPEWRITER_HOLD_FRAMES;
+
+        assertEquals(4, AnimationTimeline.revealedChars("abcd", cycle, 4), "full text on the last reveal");
+        assertEquals(4, AnimationTimeline.revealedChars("abcd", cycle, 5), "still holding");
+        assertEquals(0, AnimationTimeline.revealedChars("abcd", cycle, cycle), "cycle restarts");
+    }
+
+    @Test
     void gradientOffsetSweepsTextLength() {
         assertEquals(0, AnimationTimeline.gradientOffset(24, 0, 12));
         assertEquals(12, AnimationTimeline.gradientOffset(24, 24, 12));

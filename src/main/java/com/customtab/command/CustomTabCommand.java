@@ -187,14 +187,12 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
         }
         var preview = tab.get().engine().preview(player,
                 plugin.getServer().getOnlinePlayers().size());
-        sender.sendMessage(Component.text(PREFIX + "Header preview (lines):", NamedTextColor.AQUA));
-        for (String line : preview.header().split("\n", -1)) {
-            sender.sendMessage(Component.text(" | " + line, NamedTextColor.GRAY));
-        }
-        sender.sendMessage(Component.text(PREFIX + "Footer preview (lines):", NamedTextColor.AQUA));
-        for (String line : preview.footer().split("\n", -1)) {
-            sender.sendMessage(Component.text(" | " + line, NamedTextColor.GRAY));
-        }
+        // Rendered through MiniMessage, so the sender sees colours and the frame that is on screen
+        // right now instead of the raw markup behind it.
+        sender.sendMessage(Component.text(PREFIX + "Header preview:", NamedTextColor.AQUA));
+        sendPreviewLines(sender, preview.header());
+        sender.sendMessage(Component.text(PREFIX + "Footer preview:", NamedTextColor.AQUA));
+        sendPreviewLines(sender, preview.footer());
     }
 
     private void image(CommandSender sender, String[] args) {
@@ -425,6 +423,13 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
         return false;
     }
 
+    private void sendPreviewLines(CommandSender sender, String markup) {
+        for (String line : markup.split("\n", -1)) {
+            sender.sendMessage(Component.text(" | ", NamedTextColor.DARK_GRAY)
+                    .append(com.customtab.render.MiniMessages.parse(line)));
+        }
+    }
+
     private static NamedTextColor colorOf(ModuleHealth health) {
         return switch (health.state()) {
             case RUNNING -> NamedTextColor.GREEN;
@@ -437,6 +442,11 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text(PREFIX + "Commands:", NamedTextColor.AQUA));
         sender.sendMessage(Component.text(" /customtab info | modules | validate", NamedTextColor.GRAY));
         sender.sendMessage(Component.text(" /customtab reload | diagnose | performance | preview", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(" /customtab image list|build <name> [width]", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(" /customtab pack build|status", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(" /customtab anim list|reload", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(" /customtab preset list|apply <name>|restore [backup]",
+                NamedTextColor.GRAY));
     }
 
     @Override
@@ -452,6 +462,20 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
                 case "preset" -> matches(List.of("list", "apply", "restore"), args[1]);
                 default -> List.of();
             };
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("preset")) {
+            var module = plugin.modules().find("presets")
+                    .filter(com.customtab.preset.PresetModule.class::isInstance)
+                    .map(com.customtab.preset.PresetModule.class::cast);
+            if (module.isEmpty() || module.get().service() == null) {
+                return List.of();
+            }
+            if (args[1].equalsIgnoreCase("apply")) {
+                return matches(module.get().service().bundled(), args[2]);
+            }
+            if (args[1].equalsIgnoreCase("restore")) {
+                return matches(module.get().backups(), args[2]);
+            }
         }
         return List.of();
     }

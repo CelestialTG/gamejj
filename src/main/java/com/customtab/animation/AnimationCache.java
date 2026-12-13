@@ -11,7 +11,9 @@ import java.util.function.LongFunction;
  * across players removes almost all per-tick cost. The cache is bounded by the number of defined
  * animations times their cycle length, both of which are validated at load time.
  *
- * <p>Threading: concurrent map; entries are immutable strings.
+ * <p>Threading: concurrent map; entries are immutable strings. Reloads build a new renderer with a
+ * new cache instead of clearing the old one, so a reload never mutates a cache another thread may be
+ * reading.
  */
 public final class AnimationCache {
 
@@ -29,11 +31,6 @@ public final class AnimationCache {
         Objects.requireNonNull(animationId, "animationId");
         Objects.requireNonNull(compute, "compute");
         return cache.computeIfAbsent(new Key(animationId, frame), key -> compute.apply(key.frame()));
-    }
-
-    /** Drops everything: called when animations are reloaded. */
-    public void invalidate() {
-        cache.clear();
     }
 
     public int size() {

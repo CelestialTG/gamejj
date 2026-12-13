@@ -24,10 +24,18 @@ import java.util.regex.Pattern;
 public final class LineTemplate {
 
     private static final Pattern TOKEN =
-            Pattern.compile("%([^%]*)%|<image:([A-Za-z0-9_]+)>|<anim:([A-Za-z0-9_]+)>");
-    /** Identifier body; a single {@code :} is allowed for the documented {@code %anim:id%} form. */
-    private static final Pattern VALID_PLACEHOLDER =
-            Pattern.compile("[A-Za-z0-9_]+(?::[A-Za-z0-9_]+)?");
+            Pattern.compile("%([^%]*)%|<image:([A-Za-z0-9_]+)>|<anim:([A-Za-z0-9_-]+)>");
+    /**
+     * Identifier body: letters, digits, underscores and dashes, plus a single {@code :} separator
+     * for the documented {@code %anim:id%} form.
+     *
+     * <p>A dash is allowed because ids are config section names and {@code server-name} is the
+     * shipped example; it is only valid between two alphanumerics, so an id can never end with one.
+     * The rule is the same on both sides of the separator, otherwise {@code %anim:id%} and
+     * {@code %anim_id%} would accept different ids.
+     */
+    private static final Pattern VALID_PLACEHOLDER = Pattern.compile(
+            "[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*(?::[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*)?");
     /** Integration prefixes that turn {@code %plugin_name%} into an external placeholder. */
     private static final java.util.Set<String> KNOWN_PLUGIN_PREFIXES =
             java.util.Set.of("papi", "vault", "luckperms", "miniplaceholders", "anim");
@@ -59,9 +67,10 @@ public final class LineTemplate {
                 String raw = matcher.group(1);
                 if (!VALID_PLACEHOLDER.matcher(raw).matches()) {
                     throw new IllegalArgumentException("Invalid placeholder '%" + raw + "%' in '"
-                            + source + "': use letters, digits and underscores only");
+                            + source + "': use letters, digits, underscores or dashes");
                 }
-                // %anim:id% and %anim_id% are the same placeholder; normalise the colon form.
+                // %anim:id% and %anim_id% are the same placeholder. The canonical internal name keeps
+                // the dash (the id is used as the config key), so only the separator is normalised.
                 int colon = raw.indexOf(':');
                 if (colon > 0) {
                     raw = raw.substring(0, colon) + "_" + raw.substring(colon + 1);

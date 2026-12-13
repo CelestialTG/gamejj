@@ -2,6 +2,7 @@ package com.customtab.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
@@ -81,6 +82,20 @@ class LineTemplateTest {
     }
 
     @Test
+    void dashesAreAllowedInIds() {
+        // The shipped example is `server-name`: an id must be addressable in both forms.
+        assertEquals(List.of("anim_server-name"), LineTemplate.compile("%anim:server-name%").placeholders());
+        assertEquals(List.of("anim_server-name"), LineTemplate.compile("%anim_server-name%").placeholders());
+        assertEquals(List.of("server-name"), LineTemplate.compile("<anim:server-name>").animations());
+    }
+
+    @Test
+    void aPlaceholderCannotEndWithADash() {
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> LineTemplate.compile("%anim_server-%"));
+    }
+
+    @Test
     void animationTagFormIsParsed() {
         LineTemplate line = LineTemplate.compile("<anim:moon>");
 
@@ -102,6 +117,18 @@ class LineTemplateTest {
 
     @Test
     void invalidPlaceholderFails() {
-        assertThrows(IllegalArgumentException.class, () -> LineTemplate.compile("%bad-name%"));
+        // A dash between alphanumerics is a legal id, so the failing example is a space.
+        assertThrows(IllegalArgumentException.class, () -> LineTemplate.compile("%bad name%"));
+        assertThrows(IllegalArgumentException.class, () -> LineTemplate.compile("%bad!%"));
+    }
+
+    @Test
+    void dashedPlaceholderIsALegalId() {
+        LineTemplate line = LineTemplate.compile("%player-nick%");
+
+        assertEquals(List.of("player-nick"), line.placeholders());
+        Part.Placeholder placeholder = (Part.Placeholder) line.parts().get(0);
+        assertNull(placeholder.plugin(), "a dash does not make a placeholder external");
+        assertFalse(placeholder.markup(), "an unknown dashed id is escaped like any other value");
     }
 }

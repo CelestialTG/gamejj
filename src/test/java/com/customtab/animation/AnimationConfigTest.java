@@ -68,6 +68,54 @@ class AnimationConfigTest {
     }
 
     @Test
+    void acceptsDashedIds() {
+        Map<String, Object> raw = Map.of("server-name", Map.of("type", "PULSE", "text", "x",
+                "color-a", "#111111", "color-b", "#222222"));
+
+        assertEquals(1, AnimationConfig.parse(raw).size());
+    }
+
+    @Test
+    void rejectsIdsThatTemplatesCannotAddress() {
+        Map<String, Object> raw = Map.of("moon!", Map.of("type", "PULSE", "text", "x",
+                "color-a", "#111111", "color-b", "#222222"));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> AnimationConfig.parse(raw));
+        assertTrue(e.getMessage().contains("addressable"), e.getMessage());
+    }
+
+    @Test
+    void reservesTheEnabledKey() {
+        Map<String, Object> raw = new LinkedHashMap<>();
+        raw.put("enabled", false);
+        raw.put("moon", Map.of("type", "PULSE", "text", "x",
+                "color-a", "#111111", "color-b", "#222222"));
+
+        assertEquals(1, AnimationConfig.parse(raw).size(), "`enabled` is a switch, not an animation");
+    }
+
+    @Test
+    void rejectsMaxFramesBelowOne() {
+        Map<String, Object> raw = Map.of("x", Map.of("type", "FRAMES", "max-frames", 0,
+                "frames", List.of("a")));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> AnimationConfig.parse(raw));
+        assertTrue(e.getMessage().contains("max-frames must be >= 1"), e.getMessage());
+    }
+
+    @Test
+    void rejectsInvisiblePulse() {
+        Map<String, Object> raw = Map.of("x", Map.of("type", "PULSE", "text", "x",
+                "color-a", "#123456", "color-b", "#123456"));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> AnimationConfig.parse(raw));
+        assertTrue(e.getMessage().contains("will not be visible"), e.getMessage());
+    }
+
+    @Test
     void collectsProblemsFromSeveralAnimations() {
         Map<String, Object> raw = new LinkedHashMap<>();
         raw.put("a", Map.of("type", "FRAMES", "frames", List.of()));

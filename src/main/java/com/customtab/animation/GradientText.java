@@ -8,6 +8,11 @@ import java.util.Objects;
  *
  * <p>Pure string building: the output is markup that the normal render pipeline parses once. No
  * Adventure import here, which keeps this testable without a server and without mocking.
+ *
+ * <p>Why no {@code <gradient:a:b>} helper: the tag interpolates between exactly two stops, so a
+ * rotating stop pair produces a few discrete states and a short text does not appear to move at all.
+ * {@link #cyclic(String, java.util.List, int)} colours every character instead and is what the
+ * renderer uses.
  */
 public final class GradientText {
 
@@ -21,32 +26,6 @@ public final class GradientText {
             throw new IllegalArgumentException("color must be #RRGGBB, got '" + color + "'");
         }
         return color.toUpperCase(java.util.Locale.ROOT);
-    }
-
-    /**
-     * Gradient markup for the text with a rotating stop list.
-     *
-     * <p>{@code <gradient:a:b>text</gradient>} colours the text across the stops; rotating the stop
-     * list per frame makes the gradient appear to slide without rebuilding colour per character.
-     *
-     * @param text   plain text (MiniMessage tags in it are escaped by the caller)
-     * @param stops  validated colours, two or more
-     * @param offset frame offset into the stop list
-     */
-    public static String gradient(String text, List<String> stops, int offset) {
-        Objects.requireNonNull(text, "text");
-        Objects.requireNonNull(stops, "stops");
-        if (stops.size() < 2) {
-            throw new IllegalArgumentException("gradient needs at least two stops");
-        }
-        if (text.isEmpty()) {
-            return "";
-        }
-        int size = stops.size();
-        int shift = Math.floorMod(offset, size);
-        String from = stops.get(shift);
-        String to = stops.get((shift + 1) % size);
-        return "<gradient:" + from + ":" + to + ">" + text + "</gradient>";
     }
 
     /** Solid colour markup for one frame of a pulse or typewriter. */
