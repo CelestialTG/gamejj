@@ -57,6 +57,10 @@ CI собирает каждый пуш (GitHub Actions, workflow `Build`), jar 
 Файл `plugins/CustomTAB/animations/animations.yml`. В шаблонах header/footer доступны три
 равнозначные формы: `%anim:moon%`, `%anim_moon%`, `<anim:moon>`.
 
+Id анимации — это имя секции в файле: буквы, цифры, `_` и `-` между ними (`server-name`, `moon`,
+`sky_wars-2`). Любой другой id отвергается при загрузке, потому что до него нельзя было бы
+добраться из шаблона; `enabled` зарезервирован.
+
 ```yaml
 moon:
   type: FRAMES          # FRAMES | TYPEWRITER | GRADIENT | PULSE

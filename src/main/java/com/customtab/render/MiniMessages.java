@@ -24,10 +24,6 @@ public final class MiniMessages {
     private MiniMessages() {
     }
 
-    public static MiniMessage miniMessage() {
-        return INSTANCE;
-    }
-
     /**
      * @throws RuntimeException when markup is not valid MiniMessage (strict mode)
      */
