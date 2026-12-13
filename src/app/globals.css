@@ -156,7 +156,9 @@ button { color: inherit; }
 .monitor-stat > strong small { color: #a9a2b8; font-family: var(--font-body); font-size: 12px; font-weight: 600; }
 .monitor-stat .stat-text { align-self: end; font-size: clamp(12px, 1.5vw, 17px); letter-spacing: -.02em; overflow-wrap: anywhere; }
 .monitor-bottom { display: flex; align-items: center; justify-content: space-between; min-height: 55px; padding-top: 12px; border-top: 1px solid var(--line); }
-.monitor-bottom > span { display: flex; align-items: center; gap: 7px; color: #aaa3ba; font-size: 11px; }
+.monitor-timestamps { min-width: 0; display: grid; gap: 5px; }
+.monitor-timestamps > span { display: flex; align-items: center; gap: 7px; color: #aaa3ba; font-size: 11px; }
+.monitor-timestamps > span + span { padding-left: 21px; color: #9690a8; font-size: 10px; }
 .server-motd { display: flex; gap: 15px; padding: 14px 0 3px; border-top: 1px solid var(--line); }
 .server-motd > span { color: var(--ice); font-family: var(--font-body); font-size: 10px; }
 .server-motd p { white-space: pre-wrap; margin: 0; color: #ded9ec; font-size: 12px; }
@@ -208,7 +210,6 @@ button { color: inherit; }
 .rank-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .rank-icon { width: 50px; height: 50px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--rank) 36%, transparent); color: var(--rank); background: color-mix(in srgb, var(--rank) 9%, transparent); }
 .rank-icon img { width: 42px; height: 42px; object-fit: contain; image-rendering: pixelated; }
-.rank-count { color: #766f88; font-family: var(--font-pixel); font-size: 9px; }
 .rank-card h3 { margin: 0; color: var(--rank); font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -.025em; }
 .rank-subtitle { margin: 5px 0 15px; color: #aaa3ba; font-size: 10px; }
 .rank-price { display: flex; align-items: baseline; gap: 4px; color: white; font-family: var(--font-display); font-size: 34px; font-weight: 500; letter-spacing: -.035em; }
@@ -223,6 +224,16 @@ button { color: inherit; }
 .rank-details summary { width: fit-content; cursor: pointer; }
 .details-list { margin: 10px 0 0; }
 .rank-buy { width: 100%; min-height: 42px; margin-top: auto; font-size: 11px; }
+.rank-comparison { margin-top: 18px; border: 1px solid var(--line); background: rgba(17,13,32,.62); }
+.rank-comparison > summary { min-height: 48px; display: flex; align-items: center; padding: 0 16px; color: #e4def1; font-size: 12px; font-weight: 700; cursor: pointer; }
+.rank-comparison[open] > summary { border-bottom: 1px solid var(--line); }
+.rank-comparison-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
+.rank-comparison-scroll table { width: 100%; min-width: 720px; border-collapse: collapse; text-align: left; }
+.rank-comparison-scroll caption { padding: 12px 14px 8px; color: #bcb5ca; font-size: 11px; text-align: left; }
+.rank-comparison-scroll th, .rank-comparison-scroll td { padding: 12px 14px; border-bottom: 1px solid var(--line); color: #d8d2e4; font-size: 11px; white-space: nowrap; }
+.rank-comparison-scroll thead th { color: var(--violet-light); font-size: 10px; letter-spacing: .035em; }
+.rank-comparison-scroll tbody th { color: #aaa3ba; font-weight: 600; }
+.rank-comparison > p { margin: 0; padding: 12px 14px; color: #aaa3ba; font-size: 10px; line-height: 1.6; }
 .purchase-hint { display: flex; align-items: center; gap: 10px; margin-top: 24px; padding: 13px 16px; border: 1px solid var(--line); background: rgba(27,21,48,.37); }
 .hint-spark { color: var(--violet-light); }
 .purchase-hint p { margin: 0; color: #c1bbce; font-size: 11px; }
@@ -471,7 +482,9 @@ button { color: inherit; }
   .monitor-stat > strong { font-size: clamp(14px, 4vw, 20px); }
   .monitor-stat > strong small { font-size: 9px; }
   .monitor-stat .stat-text { font-size: clamp(10px, 2.7vw, 14px); }
-  .monitor-bottom > span { max-width: 61%; font-size: 9px; }
+  .monitor-timestamps { max-width: 66%; }
+  .monitor-timestamps > span { font-size: 9px; }
+  .monitor-timestamps > span + span { font-size: 8px; }
   .monitor-bottom .button-compact { min-height: 32px; font-size: 9px; }
   .status-footnote { font-size: 10px; line-height: 1.65; }
   .join-top { align-items: flex-start; gap: 19px; flex-direction: column; margin-bottom: 25px; }

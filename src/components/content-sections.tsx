@@ -67,8 +67,8 @@ export function NewsSection() {
 
 export function MomentsSection() {
   return <section className="section moments-section" aria-labelledby="moments-title">
-    <div className="container moments-layout"><div><span className="eyebrow">Короткие видео</span><h2 id="moments-title">MOONECLIPS<br /><span className="text-ice">MOMENTS</span></h2><p>Короткие видео из мира MoonEclips — когда появятся официальные ролики, они будут здесь.</p></div>
-      {tiktokVideos.length ? <div className="moments-grid">{tiktokVideos.map((video) => <a className="moment-video" key={video.id} href={video.url} target="_blank" rel="noreferrer"><iframe src={`https://www.tiktok.com/player/v1/${encodeURIComponent(video.id)}?music_info=0&description=0`} title={video.title} loading="lazy" allow="fullscreen" /><span>{video.title} <ExternalLink size={14} /></span></a>)}</div> : <div className="moments-empty"><Sparkles size={22} /><strong>Видео скоро появятся</strong><p>Профиль и ролики TikTok пока не предоставлены. Здесь будут только официальные ссылки.</p></div>}
+    <div className="container moments-layout"><div><span className="eyebrow">Короткие видео</span><h2 id="moments-title">MOONECLIPS<br /><span className="text-ice">MOMENTS</span></h2><p>Показываем ролики только после того, как администрация предоставит официальные ссылки.</p></div>
+      {tiktokVideos.length ? <div className="moments-grid">{tiktokVideos.map((video) => <a className="moment-video" key={video.id} href={video.url} target="_blank" rel="noreferrer"><iframe src={`https://www.tiktok.com/player/v1/${encodeURIComponent(video.id)}?music_info=0&description=0`} title={video.title} loading="lazy" allow="fullscreen" /><span>{video.title} <ExternalLink size={14} /></span></a>)}</div> : <div className="moments-empty"><Sparkles size={22} /><strong>Официальные видео не подключены</strong><p>Профиль и ролики TikTok пока не предоставлены. Здесь будут только проверенные администрацией ссылки.</p></div>}
     </div>
   </section>;
 }

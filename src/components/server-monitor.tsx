@@ -16,19 +16,23 @@ function since(iso: string | null) {
 
 export function ServerMonitor() {
   const [data, setData] = useState<ServerStatus | null>(null);
+  const [lastAttemptAt, setLastAttemptAt] = useState<string | null>(null);
   const [lastSuccessAt, setLastSuccessAt] = useState<string | null>(null);
   const [load, setLoad] = useState<LoadState>("checking");
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async (manual = false) => {
+    const requestedAt = new Date().toISOString();
+    setLastAttemptAt(requestedAt);
     if (manual) setRefreshing(true);
     try {
       const response = await fetch(manual ? "/api/server-status?refresh=1" : "/api/server-status", { cache: "no-store" });
       if (!response.ok) throw new Error("Ответ мониторинга недоступен.");
       const next = await response.json() as ServerStatus;
       setData(next);
-      if (next.checkedAt) setLastSuccessAt(next.checkedAt);
+      setLastAttemptAt(next.checkedAt ?? requestedAt);
+      if (next.state !== "unknown" && next.checkedAt) setLastSuccessAt(next.checkedAt);
       setError(next.state === "unknown" ? next.error ?? "Статус временно не определён." : "");
     } catch {
       setError("Сервис мониторинга временно не отвечает. Это не подтверждает отключение игрового сервера.");
@@ -67,7 +71,7 @@ export function ServerMonitor() {
             <div className="monitor-stat"><Gauge size={17} /><span>Отклик</span><strong>{data?.latency == null ? "—" : <>{Math.round(data.latency)}<small> мс</small></>}</strong></div>
           </div>
         </div>
-        <div className="monitor-bottom"><span><Clock3 size={14} /> Проверено: {load === "checking" ? "проверяем…" : since(lastSuccessAt)}</span><CopyIpButton compact /></div>
+        <div className="monitor-bottom"><div className="monitor-timestamps"><span><Clock3 size={14} /> {state === "unknown" ? "Последняя попытка:" : "Последняя проверка:"} {load === "checking" ? "проверяем…" : since(lastAttemptAt)}</span>{state === "unknown" && lastSuccessAt && <span>Последний подтверждённый ответ: {since(lastSuccessAt)}</span>}</div><CopyIpButton compact /></div>
         {data?.motd && <div className="server-motd"><span>Сообщение сервера</span><p>{data.motd}</p></div>}
         {error && <p className="monitor-message" role="status">{error}</p>}
       </div>

@@ -13,13 +13,40 @@ export function StoreSection() {
 
   return <section className="section donate-section" id="donate" aria-labelledby="donate-title">
     <div className="container">
-      <div className="section-heading donate-heading"><div><span className="eyebrow">Ранги сервера</span><h2 id="donate-title">Твой ранг.<br /><span className="text-violet">Твоя легенда.</span></h2></div><p>Каждый уровень включает возможности предыдущего. Выбери ранг и открой список — без лишнего шума.</p></div>
-      <div className="store-toolbar"><span className="store-note"><Pickaxe size={15} /> Данные и цены предоставлены администрацией</span><div className="feature-switch" role="group" aria-label="Список возможностей"><button type="button" aria-pressed={!showAll} className={!showAll ? "selected" : ""} onClick={() => setShowAll(false)}>Новые</button><button type="button" aria-pressed={showAll} className={showAll ? "selected" : ""} onClick={() => setShowAll(true)}>Все возможности</button></div></div>
+      <div className="section-heading donate-heading"><div><span className="eyebrow">Ранги сервера</span><h2 id="donate-title">Привилегии<br /><span className="text-violet">MoonEclips</span></h2></div><p>Каждый следующий ранг включает возможности предыдущих. Переключи список, чтобы увидеть только добавленные или все преимущества сразу.</p></div>
+      <div className="store-toolbar"><span className="store-note"><Pickaxe size={15} /> Данные и цены предоставлены администрацией</span><div className="feature-switch" role="group" aria-label="Отображение возможностей"><button type="button" aria-pressed={!showAll} className={!showAll ? "selected" : ""} onClick={() => setShowAll(false)}>Только новые</button><button type="button" aria-pressed={showAll} className={showAll ? "selected" : ""} onClick={() => setShowAll(true)}>Все с предыдущими</button></div></div>
       <div className="rank-grid">{privileges.map((rank) => <RankCard key={rank.id} rank={rank} showAll={showAll} onBuy={() => setSelected({ name: `привилегию ${rank.name}`, price: rank.price })} />)}</div>
-      <div className="purchase-hint"><span className="hint-spark"><Sparkles size={17} /></span><p>Покупка проходит через администратора в Telegram. <a href="#how-to-buy">Как это работает</a></p></div>
+      <RankComparison />
+      <div className="purchase-hint"><span className="hint-spark"><Sparkles size={17} /></span><p>Покупка согласуется вручную с администратором в Telegram. Сайт не принимает оплату. <a href="#how-to-buy">Как это работает</a></p></div>
     </div>
     <PurchaseModal item={selected} onClose={close} />
   </section>;
+}
+
+function rankMetric(rank: Privilege, match: string, mode: "value" | "prefix" = "value") {
+  const feature = rank.features.find((item) => item.toLowerCase().includes(match));
+  if (!feature) return "—";
+  if (mode === "prefix") return feature.match(/^\d+/)?.[0] ?? "—";
+  return feature.split(":").slice(1).join(":").trim() || "—";
+}
+
+function RankComparison() {
+  return <details className="rank-comparison">
+    <summary>Сравнить цену и основные лимиты</summary>
+    <div className="rank-comparison-scroll" role="region" aria-label="Сравнение характеристик рангов; на узком экране таблицу можно прокручивать по горизонтали" tabIndex={0}>
+      <table>
+        <caption>Сравнение цен и основных лимитов рангов</caption>
+        <thead><tr><th scope="col">Параметр</th>{privileges.map((rank) => <th scope="col" key={rank.id}>{rank.name}</th>)}</tr></thead>
+        <tbody>
+          <tr><th scope="row">Цена, ₽</th>{privileges.map((rank) => <td key={rank.id}>{rank.price}</td>)}</tr>
+          <tr><th scope="row">Точки дома</th>{privileges.map((rank) => <td key={rank.id}>{rankMetric(rank, "точ", "prefix")}</td>)}</tr>
+          <tr><th scope="row">Слоты аукциона</th>{privileges.map((rank) => <td key={rank.id}>{rankMetric(rank, "аукцион:")}</td>)}</tr>
+          <tr><th scope="row">Скупщик</th>{privileges.map((rank) => <td key={rank.id}>{rankMetric(rank, "скупщик:")}</td>)}</tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Следующие ранги включают возможности предыдущих; полный перечень доступен в карточках выше.</p>
+  </details>;
 }
 
 function RankCard({ rank, showAll, onBuy }: { rank: Privilege; showAll: boolean; onBuy: () => void }) {
@@ -28,7 +55,7 @@ function RankCard({ rank, showAll, onBuy }: { rank: Privilege; showAll: boolean;
   const visible = collapsed ? list.slice(0, 5) : list;
   return <article className={`rank-card ${rank.featured ? "rank-featured" : ""}`} style={{ "--rank": rank.color } as React.CSSProperties}>
     {rank.featured && <span className="rank-flag">Максимальный ранг</span>}
-    <div className="rank-head"><span className="rank-icon"><Image src={`/images/mcicons/${rank.icon}.png`} alt="" width={48} height={48} unoptimized /></span><span className="rank-count">0{privileges.findIndex((item) => item.id === rank.id) + 1} / 06</span></div>
+    <div className="rank-head"><span className="rank-icon"><Image src={`/images/mcicons/${rank.icon}.png`} alt="" width={48} height={48} unoptimized /></span></div>
     <h3>{rank.name}</h3>
     <p className="rank-subtitle">{rank.featured ? "Максимальный уровень" : "Привилегия MoonEclips"}</p>
     <div className="rank-price">{rank.price}<span> ₽</span><small> / единовременно</small></div>
