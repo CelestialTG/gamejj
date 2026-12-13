@@ -12,6 +12,9 @@ modules:
 update:
   # How often TAB components are re-rendered, in ticks (20 ticks = 1 second).
   interval-ticks: 20
+  # Reuse a resolved PlaceholderAPI value for this many milliseconds (0 = resolve every render).
+  # Expansions can be expensive; 500 is a good default for stats that change slowly.
+  placeholder-cache-millis: 0
 
 resource-pack:
   enabled: false

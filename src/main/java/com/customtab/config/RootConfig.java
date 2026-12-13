@@ -36,7 +36,7 @@ public record RootConfig(
         return new RootConfig(
                 CURRENT_VERSION,
                 Map.of("tab", true, "pack", true, "animation", true, "presets", true),
-                new Update(20),
+                new Update(20, 0),
                 new Diagnostics(true),
                 ResourcePack.defaults());
     }
@@ -49,11 +49,14 @@ public record RootConfig(
     /**
      * @param intervalTicks how often components are re-rendered, in ticks
      */
-    public record Update(int intervalTicks) {
+    public record Update(int intervalTicks, long placeholderCacheMillis) {
 
         public Update {
             if (intervalTicks < 1) {
                 throw new IllegalArgumentException("update.interval-ticks must be >= 1");
+            }
+            if (placeholderCacheMillis < 0) {
+                throw new IllegalArgumentException("update.placeholder-cache-millis must be >= 0");
             }
         }
     }

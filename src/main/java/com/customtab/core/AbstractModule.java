@@ -63,10 +63,6 @@ public abstract class AbstractModule implements Module {
         return ModuleHealth.running("ok");
     }
 
-    protected final void setHealth(ModuleHealth newHealth) {
-        this.health = Objects.requireNonNull(newHealth, "newHealth");
-    }
-
     protected final Logger logger() {
         return logger;
     }

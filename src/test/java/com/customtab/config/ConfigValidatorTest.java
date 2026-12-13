@@ -22,6 +22,25 @@ class ConfigValidatorTest {
     }
 
     @Test
+    void placeholderCacheDefaultsToOff() {
+        // Off by default: caching is a behaviour change for admins who expect fresh values.
+        assertEquals(0, ConfigValidator.parse(Map.of()).update().placeholderCacheMillis());
+    }
+
+    @Test
+    void placeholderCacheIsReadAndValidated() {
+        assertEquals(500, ConfigValidator.parse(
+                Map.of("update", Map.of("placeholder-cache-millis", 500)))
+                .update().placeholderCacheMillis());
+        ConfigException negative = assertThrows(ConfigException.class, () -> ConfigValidator.parse(
+                Map.of("update", Map.of("placeholder-cache-millis", -1))));
+        assertTrue(negative.getMessage().contains("placeholder-cache-millis"));
+        ConfigException wrongType = assertThrows(ConfigException.class, () -> ConfigValidator.parse(
+                Map.of("update", Map.of("placeholder-cache-millis", "500"))));
+        assertTrue(wrongType.getMessage().contains("placeholder-cache-millis"));
+    }
+
+    @Test
     void parsesModulesAndInterval() {
         Map<String, Object> raw = new LinkedHashMap<>();
         raw.put("config-version", 1);

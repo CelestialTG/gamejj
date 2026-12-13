@@ -49,6 +49,7 @@ public final class ConfigValidator {
         }
 
         int intervalTicks = defaults.update().intervalTicks();
+        long placeholderCacheMillis = defaults.update().placeholderCacheMillis();
         boolean logValidation = defaults.diagnostics().logValidation();
         Object updateRaw = raw.get("update");
         if (updateRaw instanceof Map<?, ?> update) {
@@ -56,6 +57,16 @@ public final class ConfigValidator {
             if (intervalTicks < 1) {
                 problems.add("update.interval-ticks must be >= 1");
                 intervalTicks = defaults.update().intervalTicks();
+            }
+            Object cache = update.get("placeholder-cache-millis");
+            if (cache instanceof Number number) {
+                placeholderCacheMillis = number.longValue();
+                if (placeholderCacheMillis < 0) {
+                    problems.add("update.placeholder-cache-millis must be >= 0");
+                    placeholderCacheMillis = defaults.update().placeholderCacheMillis();
+                }
+            } else if (cache != null) {
+                problems.add("update.placeholder-cache-millis must be a number");
             }
         } else if (updateRaw != null) {
             problems.add("update must be a section");
@@ -77,7 +88,7 @@ public final class ConfigValidator {
         if (!problems.isEmpty()) {
             throw new ConfigException(String.join("; ", problems));
         }
-        return new RootConfig(version, modules, new RootConfig.Update(intervalTicks),
+        return new RootConfig(version, modules, new RootConfig.Update(intervalTicks, placeholderCacheMillis),
                 new RootConfig.Diagnostics(logValidation), resourcePack);
     }
 

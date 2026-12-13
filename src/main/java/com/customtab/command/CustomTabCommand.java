@@ -298,10 +298,17 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
                         var check = host.last();
                         sender.sendMessage(Component.text(" - external host: " + check.state()
                                 + " (" + check.detail() + ")", NamedTextColor.GRAY));
-                        host.checkAsync(rootConfig.external()).thenAccept(result -> sender.sendMessage(
-                                Component.text(PREFIX + "External host check: " + result.state()
-                                        + " (" + result.detail() + ")", result.ok()
-                                        ? NamedTextColor.GREEN : NamedTextColor.YELLOW)));
+                        long localBytes = manager.versions().current()
+                                .map(com.customtab.pack.PackVersion::bytes).orElse(-1L);
+                        host.checkAsync(rootConfig.external()).thenAccept(result -> {
+                            sender.sendMessage(Component.text(PREFIX + "External host check: "
+                                    + result.state() + " (" + result.detail() + ")", result.ok()
+                                    ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+                            // A host serving an older file is a silent, confusing failure: the client
+                            // accepts a pack whose glyphs no longer match the server's placeholders.
+                            host.staleHint(localBytes, result).ifPresent(hint -> sender.sendMessage(
+                                    Component.text(PREFIX + "Stale pack: " + hint, NamedTextColor.RED)));
+                        });
                     } else {
                         sender.sendMessage(Component.text(" - hosting: builtin (public URL is Q1)",
                                 NamedTextColor.GRAY));

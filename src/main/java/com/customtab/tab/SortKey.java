@@ -10,9 +10,13 @@ import java.util.Objects;
  * profile name. The server cannot supply its own ordering without packets, so the ordering is
  * encoded as a fixed-width, lexicographically sortable string that is put in front of the name.
  *
- * <p>Anatomy: {@code <weight, 5 digits><sep><name>}, where a bigger weight means "higher in the
+ * <p>Anatomy: {@code <weight, 10 digits><sep><name>}, where a bigger weight means "higher in the
  * list" and therefore a smaller printed number ({@link Integer#MAX_VALUE} minus the priority).
  * The width is fixed so {@code 00009} sorts before {@code 00010}, which plain numbers would not.
+ *
+ * <p>Runtime note: the live engine orders the list through Paper's {@code setPlayerListOrder}
+ * instead — this key stays as the dependency-free ordering used by tests and as a fallback for
+ * servers where the native call is missing.
  */
 public final class SortKey {
 
@@ -32,13 +36,5 @@ public final class SortKey {
         long weight = Integer.MAX_VALUE - (long) priority;
         return String.format(Locale.ROOT, "%0" + WEIGHT_DIGITS + "d_%s", weight,
                 name.toLowerCase(Locale.ROOT));
-    }
-
-    /** Team name for one player: the key with characters Minecraft does not allow in team names. */
-    public static String teamName(int priority, String name) {
-        String key = of(priority, name);
-        // Team names are limited to 16 characters on older protocols and must be unique; the name
-        // part is what makes them unique, the weight part is what makes them sortable.
-        return key.length() <= 16 ? key : key.substring(0, 16);
     }
 }

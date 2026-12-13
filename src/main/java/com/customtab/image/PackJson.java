@@ -62,17 +62,6 @@ public final class PackJson {
         return provider;
     }
 
-    /**
-     * One bitmap provider for one atlas page (legacy single-row shape).
-     *
-     * @deprecated prefer {@link #provider(String, int, int, List)} and {@link #font(List)}.
-     */
-    @Deprecated(forRemoval = false)
-    public static String bitmapProvider(String atlasPath, int ascent, int height,
-                                        List<List<Integer>> rows) {
-        return font(List.of(provider(atlasPath, ascent, height, rows)));
-    }
-
     /** Font JSON from ready provider objects, e.g. `assets/customtab/font/default.json`. */
     public static String font(List<Map<String, Object>> providers) {
         Objects.requireNonNull(providers, "providers");

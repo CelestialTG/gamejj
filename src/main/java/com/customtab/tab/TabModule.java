@@ -6,7 +6,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import com.customtab.config.TabConfigService;
@@ -35,7 +37,8 @@ public final class TabModule extends AbstractModule implements Listener {
     private final AtomicBoolean tickErrorLogged = new AtomicBoolean(false);
 
     private int intervalTicks;
-    private long tickErrors;
+    private final java.util.concurrent.atomic.AtomicLong tickErrors =
+            new java.util.concurrent.atomic.AtomicLong();
     private HeaderFooterEngine engine;
     private PlaceholderApiHook placeholders;
     private java.util.function.Supplier<GlyphRenderer> glyphSource = GlyphRenderer::empty;
@@ -69,7 +72,8 @@ public final class TabModule extends AbstractModule implements Listener {
 
     @Override
     protected void onEnable() {
-        placeholders = PlaceholderApiHook.create(plugin.getLogger());
+        placeholders = PlaceholderApiHook.create(plugin.getLogger(),
+                configService.current().update().placeholderCacheMillis());
         engine = new HeaderFooterEngine(placeholders, plugin.getLogger());
         engine.glyphSource(glyphSource);
         engine.animationResolver(animationResolver);
@@ -91,17 +95,28 @@ public final class TabModule extends AbstractModule implements Listener {
      */
     @Override
     protected ModuleHealth describeRunning() {
-        String papi = placeholders != null && placeholders.isPresent() ? "PAPI on" : "PAPI off";
+        String papi = placeholders != null && placeholders.isPresent()
+                ? "PAPI on" + (placeholders.cached() ? " (cached)" : "")
+                : "PAPI off";
         String mode = engine == null ? "off" : engine.diffMode();
         return ModuleHealth.running("interval=" + intervalTicks + "t, " + papi + ", mode=" + mode
                 + ", " + (engine == null ? "no metrics" : engine.metrics().summary())
-                + (tickErrors > 0 ? ", errors=" + tickErrors : ""));
+                + (tickErrors.get() > 0 ? ", errors=" + tickErrors.get() : ""));
     }
 
     /** Applies a reloaded TAB configuration set; drops diff state to force one refresh. */
     public void applyConfig() {
         if (engine != null) {
             engine.apply(configService.current(), configService.layout());
+        }
+        // The PAPI cache length is a reloadable number: rebuilding the hook is cheap (one reflective
+        // lookup) and the old cache simply goes away with it.
+        long ttl = configService.current().update().placeholderCacheMillis();
+        if (placeholders == null || placeholders.cached() != (ttl > 0)) {
+            placeholders = PlaceholderApiHook.create(plugin.getLogger(), ttl);
+            if (engine != null) {
+                engine.placeholders(placeholders);
+            }
         }
     }
 
@@ -116,10 +131,54 @@ public final class TabModule extends AbstractModule implements Listener {
         logger().info("TAB update interval changed to " + intervalTicks + " ticks");
     }
 
+    /**
+     * A joining player gets their header immediately instead of waiting up to one interval.
+     *
+     * <p>Without this, the first second of a join shows an empty TAB list — the most visible moment
+     * of the whole plugin. MONITOR so the player is fully added when we render for them.
+     */
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        if (engine == null) {
+            return;
+        }
+        try {
+            engine.update(event.getPlayer(), plugin.getServer().getOnlinePlayers().size());
+        } catch (RuntimeException e) {
+            // A failed immediate update must not cancel the join; the ticker will retry.
+            recordFailure("join", e);
+        }
+    }
+
+    /**
+     * A world change can swap the whole header and footer (per-world {@code layout.yml}), so the
+     * player is re-rendered right away instead of showing the old world's text for up to a second.
+     *
+     * <p>The diff cache is dropped for that player only: without it the new section would compare
+     * equal to the old one whenever the text happens to match, and the client would keep the old
+     * packet. Only this player is touched, so a busy teleport does not re-render the server.
+     */
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        if (engine == null) {
+            return;
+        }
+        try {
+            engine.forget(event.getPlayer().getUniqueId());
+            engine.update(event.getPlayer(), plugin.getServer().getOnlinePlayers().size());
+        } catch (RuntimeException e) {
+            recordFailure("world-change", e);
+        }
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         if (engine != null) {
             engine.forget(event.getPlayer().getUniqueId());
+        }
+        if (placeholders != null) {
+            // Otherwise every player who ever joined keeps a cache entry for the server lifetime.
+            placeholders.forget(event.getPlayer().getUniqueId());
         }
     }
 
@@ -130,11 +189,20 @@ public final class TabModule extends AbstractModule implements Listener {
         try {
             engine.tick(plugin.getServer().getOnlinePlayers(), plugin.getServer().getOnlinePlayers().size());
         } catch (RuntimeException e) {
-            // Never let one bad tick spam the console every interval: log the first, keep running.
-            if (tickErrorLogged.compareAndSet(false, true)) {
-                plugin.getLogger().severe("TAB render failed, see diagnostics: " + e);
-            }
-            tickErrors++;
+            recordFailure("tick", e);
+        }
+    }
+
+    /**
+     * Counts a failed render and logs only the first one.
+     *
+     * <p>One broken placeholder would otherwise print a stack trace every interval and bury the
+     * console; the counter stays visible in {@code /customtab status}.
+     */
+    private void recordFailure(String where, RuntimeException e) {
+        tickErrors.incrementAndGet();
+        if (tickErrorLogged.compareAndSet(false, true)) {
+            plugin.getLogger().severe("TAB render failed on " + where + ", see diagnostics: " + e);
         }
     }
 

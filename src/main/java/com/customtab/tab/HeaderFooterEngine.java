@@ -39,7 +39,11 @@ public final class HeaderFooterEngine {
 
     private final Map<UUID, String> lastHeader = new HashMap<>();
     private final Map<UUID, String> lastFooter = new HashMap<>();
-    private final PlaceholderApiHook placeholders;
+    /** Last list order sent per player; {@code null} never stored, so a first sight always sends. */
+    private final Map<UUID, Integer> lastOrder = new HashMap<>();
+    private final java.util.concurrent.atomic.AtomicBoolean sortOrderUnavailable =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private volatile PlaceholderApiHook placeholders;
     private final Logger logger;
     private final AtomicBoolean parseErrorLogged = new AtomicBoolean(false);
 
@@ -73,9 +77,15 @@ public final class HeaderFooterEngine {
         this.groups = GroupRegistry.of(newConfig.groups());
         lastHeader.clear();
         lastFooter.clear();
+        lastOrder.clear();
     }
 
     /** The active layout, for commands that show world rules. */
+    /** Replaces the PAPI hook after a reload; renderers pick it up on the next pass. */
+    public void placeholders(PlaceholderApiHook hook) {
+        this.placeholders = Objects.requireNonNull(hook, "hook");
+    }
+
     public Layout layout() {
         return layout;
     }
@@ -117,6 +127,34 @@ public final class HeaderFooterEngine {
         }
         if (footer.enabled() && !footer.lines().isEmpty()) {
             renderAndSend(player, id, context, footer, lastFooter, false);
+        }
+        applySortOrder(player, id, group);
+    }
+
+    /**
+     * Puts the player at their group's position in the list, when sorting is enabled.
+     *
+     * <p>Uses Paper's native {@code setPlayerListOrder} (1.21.2+): higher values sort first, and no
+     * scoreboard team is involved, so nametag and team plugins keep working. The call is skipped
+     * when the order did not change — a packet per player per tick would be pure waste.
+     */
+    private void applySortOrder(Player player, UUID id, Group group) {
+        if (!layout.sorting()) {
+            return;
+        }
+        Integer previous = lastOrder.put(id, group.priority());
+        if (previous != null && previous == group.priority()) {
+            return;
+        }
+        try {
+            player.setPlayerListOrder(group.priority());
+        } catch (NoSuchMethodError | UnsupportedOperationException e) {
+            // Older server: one warning, then sorting stays off instead of failing every tick.
+            if (sortOrderUnavailable.compareAndSet(false, true)) {
+                logger.warning("Player list sorting is unavailable on this server version "
+                        + "(needs Paper 1.21.2+); TAB continues without reordering.");
+            }
+            layout = new Layout(layout.worlds(), false);
         }
     }
 
@@ -214,6 +252,7 @@ public final class HeaderFooterEngine {
 
     /** Forgets a player's diff state (quit, world change). Main thread. */
     public void forget(UUID id) {
+        lastOrder.remove(id);
         lastHeader.remove(id);
         lastFooter.remove(id);
     }
