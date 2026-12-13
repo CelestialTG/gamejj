@@ -31,13 +31,23 @@ class AnimationBudgetTest {
     }
 
     @Test
-    void describeFlagsAbudgetOverrun() {
-        String quiet = AnimationBudget.describe(List.of(of("a", 4)), 10);
-        String loud = AnimationBudget.describe(List.of(of("a", 1)), 10);
+    void describeReportsTheTotalWithoutFalseAlarms() {
+        // The shipped defaults: 5 + 10 + 6 + 3 = 24/s in total, none of them above 10/s on its own.
+        List<AnimationDefinition> defaults = List.of(of("moon", 4), of("name", 2),
+                of("welcome", 3), of("alert", 6));
 
-        assertTrue(quiet.contains("5 updates/s"), quiet);
-        assertFalse(quiet.contains("above"), quiet);
-        assertTrue(loud.contains("above the 10/s budget"), loud);
+        String line = AnimationBudget.describe(defaults, 10);
+
+        assertTrue(line.contains("4 defined"), line);
+        assertTrue(line.contains("24 updates/s in total"), line);
+        assertFalse(line.contains("above"), "no single animation is over budget: " + line);
+    }
+
+    @Test
+    void describeNamesABudgetOverrun() {
+        String line = AnimationBudget.describe(List.of(of("every-tick", 1)), 10);
+
+        assertTrue(line.contains("1 above 10/s"), line);
     }
 
     @Test
@@ -46,11 +56,9 @@ class AnimationBudgetTest {
 
         List<String> offenders = AnimationBudget.overBudget(used, 10);
 
-        // The list is "everything that contributes to an overrun", worst first: 20 + 10 + 5 = 35/s.
-        assertEquals(3, offenders.size());
-        assertTrue(offenders.get(0).startsWith("fast: 20/s"), offenders.toString());
-        assertTrue(offenders.get(1).startsWith("mid: 10/s"), offenders.toString());
-        assertTrue(offenders.get(2).startsWith("slow: 5/s"), offenders.toString());
+        // Per animation: only the one above the threshold is reported. 10/s is not "above" 10.
+        assertEquals(1, offenders.size(), offenders.toString());
+        assertTrue(offenders.get(0).startsWith("fast: 20/s (interval 1)"), offenders.toString());
     }
 
     @Test

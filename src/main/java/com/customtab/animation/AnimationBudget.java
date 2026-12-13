@@ -40,26 +40,29 @@ public final class AnimationBudget {
     }
 
     /**
-     * @param used  animations referenced by templates
-     * @param limit warning threshold
+     * @param used  every defined animation (definitions are cheap, and unused ones cost nothing)
+     * @param limit per-animation warning threshold
      * @return human-readable line for diagnostics, always non-empty
      */
     public static String describe(Collection<AnimationDefinition> used, int limit) {
-        int total = perSecond(used);
-        String base = used.size() + " active, " + total + " updates/s";
-        if (total > limit) {
-            return base + " (above the " + limit + "/s budget; raise interval to reduce traffic)";
+        String base = used.size() + " defined, " + perSecond(used) + " updates/s in total";
+        List<String> offenders = overBudget(used, limit);
+        if (offenders.isEmpty()) {
+            return base;
         }
-        return base;
+        return base + " (" + offenders.size() + " above " + limit + "/s; raise interval)";
     }
 
-    /** Animations that would push the budget over the limit, with their own cost. */
+    /**
+     * Animations whose own cost exceeds the limit, worst first.
+     *
+     * <p>The threshold is per animation on purpose: a server with twenty 5/s animations is still
+     * only sending the ones its templates actually reference, while a single {@code interval: 1}
+     * line is a real problem and should be named.
+     */
     public static List<String> overBudget(Collection<AnimationDefinition> used, int limit) {
-        int total = perSecond(used);
-        if (total <= limit) {
-            return List.of();
-        }
         return used.stream()
+                .filter(d -> perSecond(d) > limit)
                 .sorted((a, b) -> Integer.compare(perSecond(b), perSecond(a)))
                 .map(d -> String.format(Locale.ROOT, "%s: %d/s (interval %d)",
                         d.id(), perSecond(d), d.interval()))

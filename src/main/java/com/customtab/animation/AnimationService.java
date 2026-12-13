@@ -82,12 +82,10 @@ public final class AnimationService {
             lastError = null;
             budgetLine = AnimationBudget.describe(definitions.values(), AnimationBudget.DEFAULT_WARN_PER_SECOND);
             logger.info("Animations loaded: " + definitions.size() + " (" + budgetLine + ")");
-            if (AnimationBudget.perSecond(definitions.values()) > AnimationBudget.DEFAULT_WARN_PER_SECOND) {
-                logger.warning("Animation traffic " + budgetLine);
-                for (String offender : AnimationBudget.overBudget(definitions.values(),
-                        AnimationBudget.DEFAULT_WARN_PER_SECOND)) {
-                    logger.warning("  " + offender);
-                }
+            for (String offender : AnimationBudget.overBudget(definitions.values(),
+                    AnimationBudget.DEFAULT_WARN_PER_SECOND)) {
+                logger.warning("Animation is expensive: " + offender
+                        + "; every frame is one update for every player");
             }
             return new Attempt(definitions.size(), null);
         } catch (ConfigException | IllegalArgumentException e) {
