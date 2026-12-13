@@ -48,7 +48,9 @@ CI собирает каждый пуш (GitHub Actions, workflow `Build`), jar 
 | `/customtab performance` | `customtab.performance` | Базовые метрики |
 | `/customtab preview` | `customtab.preview` | Предпросмотр header/footer без рассылки |
 | `/customtab image list|build <name> [width]` | `customtab.images` | Библиотека изображений и сборка глифов |
-| `/customtab pack build|status` | `customtab.pack` | Сборка и состояние ресурспака |
+| `/customtab pack build\|status` | `customtab.pack` | Сборка и состояние ресурспака |
+| `/customtab pack list\|use <n>` | `customtab.pack` | История версий пака и откат |
+| `/customtab pack send [ник\|all]` | `customtab.pack` | Отправить текущий пак игроку или всем |
 | `/customtab anim list|reload` | `customtab.admin` | Анимации: список с текущим кадром, перезагрузка |
 | `/customtab preset list|apply <name>|restore [backup]` | `customtab.presets` | Готовые раскладки TAB с откатом |
 

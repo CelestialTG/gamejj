@@ -252,9 +252,9 @@ public final class HeaderFooterEngine {
         lastFooter.remove(id);
     }
 
-    /** What the change detection compares: serialized component JSON. */
+    /** What the change detection compares: the final markup string, before parsing. */
     public String diffMode() {
-        return "component-json";
+        return "markup";
     }
 
     public RenderMetrics metrics() {

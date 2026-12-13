@@ -16,7 +16,10 @@ BossBar, Nametags, собственный Image Engine (PNG/GIF → bitmap font 
 
 - Java-пакет: `com.customtab`. Артефакт: `CustomTAB-<version>.jar`.
 - Ветка работы: `arena/af84b59f-gamejj` (только она; не переключаться).
-- Текущий этап: **4 — Scoreboard/BossBar/Nametags** (3 закрыт, см. stages).
+- Текущий этап: **4 — Scoreboard/BossBar/Nametags**. Этапы 0–3 закрыты, кроме 2.9
+  (builtin-хостинг пака ждёт публичного адреса, вопрос Q1) и 1.12a/1.13 (нужен живой сервер).
+  Этапы 1 и 2 добиты в третьем проходе: сортировка TAB, вход/смена мира, TTL PAPI, версии пака,
+  внешний хост, доставка, `pack list|use|send`. Журнал: `docs/CUSTOMTAB-audit-stage3.md`.
 
 ## 2. Стек и версии
 
