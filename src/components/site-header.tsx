@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import Image from "next/image";
 import { navigation } from "@/config/site";
 import { socials } from "@/config/social";
 
@@ -29,7 +30,7 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <a className="brand" href="#home" onClick={() => setOpen(false)} aria-label="MoonEclips — главная">
-        <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M27.5 5.7A16.3 16.3 0 1 0 36.2 28 13.9 13.9 0 0 1 27.5 5.7Z"/><path d="M29.2 8.1v7m-3.5-3.5h7"/></svg></span>
+        <span className="brand-mark" aria-hidden="true"><Image src="/images/mooneclips-mark.png" alt="" width={35} height={35} priority /></span>
         <span className="brand-name">MOON<span>ECLIPS</span></span>
       </a>
 

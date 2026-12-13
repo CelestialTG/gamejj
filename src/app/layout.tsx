@@ -24,11 +24,11 @@ export const metadata: Metadata = {
     siteName: site.name,
     locale: "ru_RU",
     type: "website",
-    images: metadataBase ? [{ url: "/images/moonlit-winter.jpg", width: 1536, height: 1024, alt: "Фиолетовая луна над зимним Minecraft-миром MoonEclips" }] : undefined,
+    images: metadataBase ? [{ url: "/images/moonlit-winter-blue.jpg", width: 1365, height: 768, alt: "Заснеженный Minecraft-мир MoonEclips под голубой луной" }] : undefined,
   },
-  twitter: { card: metadataBase ? "summary_large_image" : "summary", title: site.title, description: site.description, images: metadataBase ? ["/images/moonlit-winter.jpg"] : undefined },
+  twitter: { card: metadataBase ? "summary_large_image" : "summary", title: site.title, description: site.description, images: metadataBase ? ["/images/moonlit-winter-blue.jpg"] : undefined },
   robots: { index: true, follow: true },
-  icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
+  icons: { icon: "/images/mooneclips-mark.png", shortcut: "/images/mooneclips-mark.png" },
 };
 
 export const viewport: Viewport = {
