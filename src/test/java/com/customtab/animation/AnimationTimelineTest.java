@@ -40,6 +40,28 @@ class AnimationTimelineTest {
     }
 
     @Test
+    void revealReturnsAPrefixAndNeverSplitsSurrogates() {
+        String emoji = new String(Character.toChars(0x1F600));
+
+        assertEquals("", AnimationTimeline.reveal(emoji + "xy", 4, 0));
+        assertEquals(emoji, AnimationTimeline.reveal(emoji + "xy", 4, 1));
+        assertEquals(emoji + "x", AnimationTimeline.reveal(emoji + "xy", 4, 2));
+        // 3 visible characters + 1 hold frame: the full text shows on frame 3, restarts on 4.
+        assertEquals(emoji + "xy", AnimationTimeline.reveal(emoji + "xy", 4, 3));
+        assertEquals("", AnimationTimeline.reveal(emoji + "xy", 4, 4));
+    }
+
+    @Test
+    void typewriterCountsVisibleCharacters() {
+        String emoji = new String(Character.toChars(0x1F600));
+
+        // Two code points, so the cycle is 4 (2 reveal + 2 hold), not 5. At the last reveal frame
+        // the whole text is visible, and the count stays in visible characters.
+        assertEquals(2, AnimationTimeline.revealedChars(emoji + "x", 4, 3));
+        assertEquals(0, AnimationTimeline.revealedChars(emoji + "x", 4, 4));
+    }
+
+    @Test
     void typewriterRevealsThenHoldsThenRestarts() {
         String text = "abcd";        // length 4
         int cycle = 6;               // 4 reveal + 2 hold

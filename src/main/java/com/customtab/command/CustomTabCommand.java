@@ -100,9 +100,19 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
                     + "previous TAB setup stays active: " + tabAttempt.error(), NamedTextColor.YELLOW));
             return;
         }
+        // Animations live in their own file and have the same validated-swap contract.
+        var animationAttempt = plugin.modules().find("animation")
+                .filter(com.customtab.animation.AnimationModule.class::isInstance)
+                .map(com.customtab.animation.AnimationModule.class::cast)
+                .map(com.customtab.animation.AnimationModule::reload);
         plugin.applyConfig(attempt.config());
+        String animations = animationAttempt
+                .map(a -> a.ok() ? ", animations: " + a.count()
+                        : ", animations rejected: " + a.error())
+                .orElse(", animations: off");
         sender.sendMessage(Component.text(PREFIX + "Configuration reloaded (groups: "
-                + plugin.tabConfigService().current().groups().size() + ").", NamedTextColor.GREEN));
+                + plugin.tabConfigService().current().groups().size() + animations + ").",
+                NamedTextColor.GREEN));
     }
 
     private void validate(CommandSender sender) {
@@ -326,7 +336,43 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             for (String name : module.get().service().bundled()) {
                 sender.sendMessage(Component.text(" - " + name, NamedTextColor.GRAY));
             }
-            sender.sendMessage(Component.text(" /customtab preset apply <name>", NamedTextColor.DARK_GRAY));
+            sender.sendMessage(Component.text(" /customtab preset apply <name> | preset restore [backup]",
+                    NamedTextColor.DARK_GRAY));
+            return;
+        }
+        if (action.equals("restore")) {
+            if (args.length < 3) {
+                var backups = module.get().backups();
+                sender.sendMessage(Component.text(PREFIX + "Backups (newest first):", NamedTextColor.AQUA));
+                if (backups.isEmpty()) {
+                    sender.sendMessage(Component.text(" (none)", NamedTextColor.GRAY));
+                }
+                for (String backup : backups.subList(0, Math.min(5, backups.size()))) {
+                    sender.sendMessage(Component.text(" - " + backup, NamedTextColor.GRAY));
+                }
+                sender.sendMessage(Component.text(" /customtab preset restore <backup>", NamedTextColor.DARK_GRAY));
+                return;
+            }
+            String backup = args[2];
+            module.get().restoreAsync(backup, result -> plugin.getServer().getScheduler()
+                    .runTask(plugin, () -> {
+                        if (!result.ok()) {
+                            sender.sendMessage(Component.text(PREFIX + "Restore failed: " + result.error(),
+                                    NamedTextColor.RED));
+                            return;
+                        }
+                        var reloaded = plugin.tabConfigService().reloadAndApply();
+                        if (!reloaded.ok()) {
+                            sender.sendMessage(Component.text(PREFIX + "Restored but config was rejected: "
+                                    + reloaded.error(), NamedTextColor.RED));
+                            return;
+                        }
+                        plugin.modules().find("tab").filter(com.customtab.tab.TabModule.class::isInstance)
+                                .map(com.customtab.tab.TabModule.class::cast)
+                                .ifPresent(com.customtab.tab.TabModule::applyConfig);
+                        sender.sendMessage(Component.text(PREFIX + "Restored " + result.applied().size()
+                                + " files from " + backup, NamedTextColor.GREEN));
+                    }));
             return;
         }
         if (action.equals("apply")) {
@@ -337,22 +383,32 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             }
             String name = args[2].toLowerCase(Locale.ROOT);
             sender.sendMessage(Component.text(PREFIX + "Applying preset '" + name + "'...", NamedTextColor.GRAY));
-            module.get().applyAsync(name, result -> plugin.getServer().getScheduler().runTask(plugin, () -> {
-                if (result.ok()) {
-                    plugin.tabConfigService().reloadAndApply();
-                    plugin.modules().find("tab").filter(com.customtab.tab.TabModule.class::isInstance)
-                            .map(com.customtab.tab.TabModule.class::cast)
-                            .ifPresent(com.customtab.tab.TabModule::applyConfig);
-                    sender.sendMessage(Component.text(PREFIX + "Preset applied, backup: " + result.backupDir(),
-                            NamedTextColor.GREEN));
-                } else {
-                    sender.sendMessage(Component.text(PREFIX + "Preset failed: " + result.error(),
-                            NamedTextColor.RED));
-                }
-            }));
+            module.get().applyAsync(name, result -> plugin.getServer().getScheduler()
+                    .runTask(plugin, () -> {
+                        if (!result.ok()) {
+                            sender.sendMessage(Component.text(PREFIX + "Preset failed: " + result.error(),
+                                    NamedTextColor.RED));
+                            return;
+                        }
+                        // Re-read the files the preset just wrote; a rejected config must be
+                        // reported instead of silently keeping the old one.
+                        var reloaded = plugin.tabConfigService().reloadAndApply();
+                        if (!reloaded.ok()) {
+                            sender.sendMessage(Component.text(PREFIX + "Preset written but config was "
+                                    + "rejected, previous TAB stays active: " + reloaded.error(),
+                                    NamedTextColor.RED));
+                            return;
+                        }
+                        plugin.modules().find("tab").filter(com.customtab.tab.TabModule.class::isInstance)
+                                .map(com.customtab.tab.TabModule.class::cast)
+                                .ifPresent(com.customtab.tab.TabModule::applyConfig);
+                        sender.sendMessage(Component.text(PREFIX + "Preset applied (backup: "
+                                + result.backupDir() + ")", NamedTextColor.GREEN));
+                    }));
             return;
         }
-        sender.sendMessage(Component.text(PREFIX + "Usage: /customtab preset <list|apply>", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(PREFIX + "Usage: /customtab preset <list|apply|restore>",
+                NamedTextColor.GRAY));
     }
 
     private java.util.Optional<com.customtab.pack.PackModule> packModule() {
@@ -393,7 +449,7 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
                 case "image" -> matches(IMAGE_SUBCOMMANDS, args[1]);
                 case "pack" -> matches(PACK_SUBCOMMANDS, args[1]);
                 case "anim" -> matches(List.of("list", "reload"), args[1]);
-                case "preset" -> matches(List.of("list", "apply"), args[1]);
+                case "preset" -> matches(List.of("list", "apply", "restore"), args[1]);
                 default -> List.of();
             };
         }

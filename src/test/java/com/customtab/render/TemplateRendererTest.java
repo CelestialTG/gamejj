@@ -69,6 +69,36 @@ class TemplateRendererTest {
     }
 
     @Test
+    void animationMarkupIsNotEscaped() {
+        String frame = "<gray>" + new String(Character.toChars(0x25D0)) + "</gray>";
+        PlaceholderResolver animations = new PlaceholderResolver.MapResolver(Map.of("anim_moon", frame));
+
+        String output = TemplateRenderer.renderLine(
+                LineTemplate.compile("%anim:moon%"), animations, Escapes::escapeMarkup, name -> "");
+
+        assertEquals(frame, output, "markup placeholders must reach the parser intact");
+    }
+
+    @Test
+    void animTagRendersTheFrame() {
+        PlaceholderResolver animations = new PlaceholderResolver.MapResolver(
+                Map.of("anim_moon", "<gray>X</gray>"));
+
+        String output = TemplateRenderer.renderLine(
+                LineTemplate.compile("<anim:moon>"), animations, Escapes::escapeMarkup, name -> "");
+
+        assertEquals("<gray>X</gray>", output);
+    }
+
+    @Test
+    void unknownAnimTagStaysVisible() {
+        String output = TemplateRenderer.renderLine(
+                LineTemplate.compile("<anim:missing>"), VALUES, Escapes::escapeMarkup, name -> "");
+
+        assertEquals("\\<anim:missing>", output, "the typo must be visible, not silent");
+    }
+
+    @Test
     void keepsMarkersIntactAroundValues() {
         String output = TemplateRenderer.renderLine(
                 LineTemplate.compile("A %server_online% B"), VALUES, TemplateRendererTest::identity, name -> "");

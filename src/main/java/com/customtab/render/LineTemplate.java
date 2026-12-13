@@ -23,8 +23,11 @@ import java.util.regex.Pattern;
  */
 public final class LineTemplate {
 
-    private static final Pattern TOKEN = Pattern.compile("%([^%]*)%|<image:([A-Za-z0-9_]+)>");
-    private static final Pattern VALID_PLACEHOLDER = Pattern.compile("[A-Za-z0-9_]+");
+    private static final Pattern TOKEN =
+            Pattern.compile("%([^%]*)%|<image:([A-Za-z0-9_]+)>|<anim:([A-Za-z0-9_]+)>");
+    /** Identifier body; a single {@code :} is allowed for the documented {@code %anim:id%} form. */
+    private static final Pattern VALID_PLACEHOLDER =
+            Pattern.compile("[A-Za-z0-9_]+(?::[A-Za-z0-9_]+)?");
     /** Integration prefixes that turn {@code %plugin_name%} into an external placeholder. */
     private static final java.util.Set<String> KNOWN_PLUGIN_PREFIXES =
             java.util.Set.of("papi", "vault", "luckperms", "miniplaceholders", "anim");
@@ -58,6 +61,11 @@ public final class LineTemplate {
                     throw new IllegalArgumentException("Invalid placeholder '%" + raw + "%' in '"
                             + source + "': use letters, digits and underscores only");
                 }
+                // %anim:id% and %anim_id% are the same placeholder; normalise the colon form.
+                int colon = raw.indexOf(':');
+                if (colon > 0) {
+                    raw = raw.substring(0, colon) + "_" + raw.substring(colon + 1);
+                }
                 int underscore = raw.indexOf('_');
                 String plugin = null;
                 if (underscore > 0) {
@@ -68,9 +76,12 @@ public final class LineTemplate {
                         plugin = candidate;
                     }
                 }
-                parts.add(new Part.Placeholder(raw, plugin));
-            } else {
+                // Animation frames are markup built from admin configuration: splice them raw.
+                parts.add(new Part.Placeholder(raw, plugin, "anim".equals(plugin)));
+            } else if (matcher.group(2) != null) {
                 parts.add(new Part.Image(matcher.group(2)));
+            } else {
+                parts.add(new Part.Anim(matcher.group(3)));
             }
             last = matcher.end();
         }
@@ -121,6 +132,15 @@ public final class LineTemplate {
                 .map(Part.Placeholder.class::cast)
                 .map(Part.Placeholder::raw)
                 .distinct()
+                .toList();
+    }
+
+    /** Animation names used by {@code <anim:name>} tags on this line. */
+    public List<String> animations() {
+        return parts.stream()
+                .filter(Part.Anim.class::isInstance)
+                .map(Part.Anim.class::cast)
+                .map(Part.Anim::name)
                 .toList();
     }
 

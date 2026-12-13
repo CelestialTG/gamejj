@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * PresetService depends on the plugin only for jar resources; the structural validation it performs
- * is exercised here through {@link PresetDefinitionTest}, while this test covers the result model.
+ * PresetService depends on the plugin only for jar resources; this test covers the result model and
+ * the guarantee that every preset promised by the roadmap is actually shipped in the jar.
  */
 class PresetServiceTest {
 

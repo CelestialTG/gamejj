@@ -34,11 +34,33 @@ public final class AnimationTimeline {
      * @param text          full text
      * @param framesPerCycle cycle length, which includes a hold at the end
      * @param frame         frame index
-     * @return characters revealed so far
+     * @return visible prefix for this frame, never splitting a surrogate pair
+     */
+    public static String reveal(String text, int framesPerCycle, int frame) {
+        Objects.requireNonNull(text, "text");
+        int reveal = revealedChars(text, framesPerCycle, frame);
+        if (reveal <= 0) {
+            return "";
+        }
+        int length = text.length();
+        int count = text.codePointCount(0, length);
+        if (reveal >= count) {
+            return text;
+        }
+        return text.substring(0, text.offsetByCodePoints(0, reveal));
+    }
+
+    /**
+     * Typewriter state for a text at a given frame, in visible characters (code points).
+     *
+     * @param text          full text
+     * @param framesPerCycle cycle length, which includes a hold at the end
+     * @param frame         frame index
+     * @return visible characters so far
      */
     public static int revealedChars(String text, int framesPerCycle, int frame) {
         Objects.requireNonNull(text, "text");
-        int length = text.length();
+        int length = text.codePointCount(0, text.length());
         if (length == 0) {
             return 0;
         }

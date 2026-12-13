@@ -74,7 +74,16 @@ public final class TemplateRenderer {
             if (part instanceof Part.Text text) {
                 markup.append(text.text());
             } else if (part instanceof Part.Placeholder placeholder) {
-                values.add(valueEscape.apply(context.resolve(placeholder.raw(), placeholder.plugin())));
+                String resolved = context.resolve(placeholder.raw(), placeholder.plugin());
+                // Markup placeholders (animations) carry template tags; everything else is user text.
+                values.add(placeholder.markup() ? resolved : valueEscape.apply(resolved));
+                markup.append(marker(values.size() - 1));
+            } else if (part instanceof Part.Anim anim) {
+                // Animation frames are markup; an unknown animation stays visible as its own tag so
+                // a typo is reported by the server operator instead of silently disappearing.
+                String frame = context.resolve("anim_" + anim.name(), "anim");
+                values.add(frame.equals("%anim_" + anim.name() + "%")
+                        ? Escapes.escapeMarkup("<anim:" + anim.name() + ">") : frame);
                 markup.append(marker(values.size() - 1));
             } else if (part instanceof Part.Image image) {
                 String glyphs = imageGlyphs.apply(image.name());

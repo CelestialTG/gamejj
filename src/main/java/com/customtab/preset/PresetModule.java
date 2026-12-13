@@ -68,6 +68,26 @@ public final class PresetModule extends AbstractModule {
         return service;
     }
 
+    /** Lists backup folders, newest first. Blocking IO: call from a worker or accept the cost. */
+    public java.util.List<String> backups() {
+        PresetService current = service;
+        return current == null ? java.util.List.of() : current.backups();
+    }
+
+    /** Restores a backup on the worker; the callback runs on the same worker thread. */
+    public void restoreAsync(String backup, Consumer<PresetApplyResult> callback) {
+        PresetService current = service;
+        if (current == null) {
+            callback.accept(PresetApplyResult.failure(backup, "module is not running"));
+            return;
+        }
+        try {
+            worker.execute(() -> callback.accept(current.restore(backup)));
+        } catch (RejectedExecutionException e) {
+            callback.accept(PresetApplyResult.failure(backup, "worker is shut down"));
+        }
+    }
+
     /** Applies a preset on the worker; the callback runs on the same worker thread. */
     public void applyAsync(String name, Consumer<PresetApplyResult> callback) {
         PresetService current = service;
@@ -77,8 +97,7 @@ public final class PresetModule extends AbstractModule {
         }
         try {
             worker.execute(() -> {
-                PresetApplyResult result = current.apply(name, ignored -> {
-                });
+                PresetApplyResult result = current.apply(name);
                 if (result.ok()) {
                     lastApplied = name;
                 }

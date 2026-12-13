@@ -99,8 +99,9 @@ public final class AnimationConfig {
                 if (text.isEmpty()) {
                     problems.add(path + ".text must not be empty for TYPEWRITER");
                 }
-                if (text.length() > maxFrames) {
-                    problems.add(path + ".text is " + text.length()
+                int visible = text.codePointCount(0, text.length());
+                if (visible > maxFrames) {
+                    problems.add(path + ".text is " + visible
                             + " characters, limit is " + maxFrames);
                 }
             }
@@ -117,8 +118,13 @@ public final class AnimationConfig {
                 } else {
                     problems.add(path + ".colors must be a list");
                 }
-                if (colors.size() >= 2 && colors.size() > maxFrames) {
-                    problems.add(path + ".colors has more stops than max-frames");
+                int visible = text.codePointCount(0, text.length());
+                if (text.isEmpty()) {
+                    problems.add(path + ".text must not be empty for GRADIENT");
+                }
+                if (visible * 2 > maxFrames) {
+                    problems.add(path + ".text is " + visible + " characters; gradient needs "
+                            + (visible * 2) + " frames, limit is " + maxFrames);
                 }
             }
             case PULSE -> {
@@ -129,10 +135,13 @@ public final class AnimationConfig {
             }
         }
 
+        // Cycle length is expressed in visible characters, not UTF-16 units, so emoji never make a
+        // cycle twice as long as the admin sees in the file.
+        int visible = text.codePointCount(0, text.length());
         int framesPerCycle = switch (type) {
             case FRAMES -> Math.max(1, frames.size());
-            case TYPEWRITER -> Math.max(1, text.length() + 2); // extra hold frames
-            case GRADIENT -> Math.max(2, colors.isEmpty() ? 2 : colors.size() * 8);
+            case TYPEWRITER -> Math.max(1, visible + 2); // extra hold frames
+            case GRADIENT -> Math.max(2, visible * 2);
             case PULSE -> 2;
         };
         if (framesPerCycle > MAX_FRAMES_PER_CYCLE) {

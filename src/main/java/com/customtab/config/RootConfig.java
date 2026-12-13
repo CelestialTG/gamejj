@@ -35,7 +35,7 @@ public record RootConfig(
     public static RootConfig defaults() {
         return new RootConfig(
                 CURRENT_VERSION,
-                Map.of("tab", true, "pack", true),
+                Map.of("tab", true, "pack", true, "animation", true, "presets", true),
                 new Update(20),
                 new Diagnostics(true),
                 ResourcePack.defaults());

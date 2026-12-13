@@ -47,23 +47,27 @@ public final class AnimationRenderer {
         return cache.frame(id, frame, ignored -> build(definition, frame));
     }
 
+    /**
+     * Frame texts are written by the administrator in {@code animations.yml} and may contain
+     * MiniMessage tags ({@code <gray>◐</gray>}); they are passed through untouched, exactly like the
+     * literal parts of a header line. The computed types colour plain text and escape it themselves.
+     */
     private static String build(AnimationDefinition definition, int frame) {
         return switch (definition.type()) {
-            case FRAMES -> GradientText.literal(definition.frames().get(frame % definition.frames().size()));
-            case TYPEWRITER -> {
-                String text = definition.text();
-                int revealed = AnimationTimeline.revealedChars(text, definition.framesPerCycle(), frame);
-                yield GradientText.literal(text.substring(0, Math.min(revealed, text.length())));
-            }
-            case GRADIENT -> {
-                int offset = AnimationTimeline.gradientOffset(definition.framesPerCycle(), frame,
-                        definition.text().length());
-                yield GradientText.gradient(GradientText.literal(definition.text()),
-                        definition.colors(), offset);
-            }
+            case FRAMES -> definition.frames().get(frame % definition.frames().size());
+            case TYPEWRITER -> GradientText.literal(AnimationTimeline.reveal(definition.text(),
+                    definition.framesPerCycle(), frame));
+            case GRADIENT -> GradientText.cyclic(definition.text(), definition.colors(),
+                    AnimationTimeline.gradientOffset(definition.framesPerCycle(), frame,
+                            codePoints(definition.text())));
             case PULSE -> GradientText.solid(GradientText.literal(definition.text()),
                     AnimationTimeline.pulseOn(frame) ? definition.colorA() : definition.colorB());
         };
+    }
+
+    /** Visible length of a text: code points, so emoji count as one character. */
+    private static int codePoints(String text) {
+        return text.codePointCount(0, text.length());
     }
 
     public AnimationCache cache() {

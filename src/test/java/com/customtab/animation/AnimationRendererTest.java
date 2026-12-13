@@ -1,6 +1,7 @@
 package com.customtab.animation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,11 +29,11 @@ class AnimationRendererTest {
     }
 
     @Test
-    void framesAreEscapedSoMarkupInFramesStaysLiteral() {
+    void framesKeepAdminMarkup() {
         String frame = renderer().frame("spin", 0);
 
-        // The frame text is escaped: the client sees the literal tag instead of a coloured digit.
-        assertEquals("\\<red>1\\</red>", frame);
+        // Frame texts come from the administrator's file and are markup, like any header line.
+        assertEquals("<red>1</red>", frame);
     }
 
     @Test
@@ -58,13 +59,26 @@ class AnimationRendererTest {
     }
 
     @Test
-    void gradientUsesRotatingStops() {
+    void pulseEscapesItsText() {
+        AnimationDefinition pulse = new AnimationDefinition("p", AnimationType.PULSE,
+                List.of(), "<red>x</red>", List.of(), "#FF0000", "#00FF00", 1, 2);
+        AnimationRenderer renderer = new AnimationRenderer(Map.of("p", pulse), new AnimationCache());
+
+        assertEquals("<color:#FF0000>\\<red>x\\</red></color>", renderer.frame("p", 0));
+    }
+
+    @Test
+    void gradientSweepsColourPerCharacter() {
         AnimationDefinition gradient = new AnimationDefinition("g", AnimationType.GRADIENT,
-                List.of(), "AB", List.of("#111111", "#222222"), "#FFFFFF", "#000000", 1, 2);
+                List.of(), "AB", List.of("#000000", "#FFFFFF"), "#FFFFFF", "#000000", 1, 2);
         AnimationRenderer renderer = new AnimationRenderer(Map.of("g", gradient), new AnimationCache());
 
-        assertEquals("<gradient:#111111:#222222>AB</gradient>", renderer.frame("g", 0));
-        assertEquals("<gradient:#222222:#111111>AB</gradient>", renderer.frame("g", 1));
+        String first = renderer.frame("g", 0);
+        String second = renderer.frame("g", 1);
+
+        assertTrue(first.contains("<color:"), first);
+        assertFalse(first.equals(second), "the gradient must move between frames");
+        assertEquals(2, first.chars().filter(c -> c == '<').count() / 2, "one tag pair per character run");
     }
 
     @Test
@@ -77,5 +91,18 @@ class AnimationRendererTest {
         assertEquals("a", renderer.frame("t", 1));
         assertEquals("abc", renderer.frame("t", 3));
         assertEquals("abc", renderer.frame("t", 4));
+    }
+
+    @Test
+    void typewriterNeverSplitsASurrogatePair() {
+        // U+1F600 (emoji) is two UTF-16 units but one visible character.
+        String emoji = new String(Character.toChars(0x1F600));
+        AnimationDefinition typewriter = new AnimationDefinition("t", AnimationType.TYPEWRITER,
+                List.of(), emoji + "x", List.of(), "#FFFFFF", "#000000", 1, 4);
+        AnimationRenderer renderer = new AnimationRenderer(Map.of("t", typewriter), new AnimationCache());
+
+        assertEquals("", renderer.frame("t", 0));
+        assertEquals(emoji, renderer.frame("t", 1));
+        assertEquals(emoji + "x", renderer.frame("t", 2));
     }
 }

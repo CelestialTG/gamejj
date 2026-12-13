@@ -22,6 +22,8 @@ public final class AnimationModule extends AbstractModule {
 
     private final JavaPlugin plugin;
     private volatile AnimationService service;
+    /** Cached {@code Server#getCurrentTick} lookup; {@code null} means "use the wall clock". */
+    private volatile java.lang.reflect.Method tickMethod;
 
     public AnimationModule(JavaPlugin plugin) {
         super(ID, "Animation Engine", Objects.requireNonNull(plugin, "plugin").getLogger());
@@ -47,7 +49,8 @@ public final class AnimationModule extends AbstractModule {
         }
         AnimationRenderer renderer = current.renderer();
         String error = current.lastError();
-        String detail = "animations=" + renderer.ids().size() + ", cached=" + renderer.cache().size();
+        String detail = "animations=" + renderer.ids().size() + ", cached=" + renderer.cache().size()
+                + ", " + current.budgetLine();
         return error == null ? ModuleHealth.running(detail)
                 : ModuleHealth.running(detail + ", lastError=" + error);
     }
@@ -68,12 +71,24 @@ public final class AnimationModule extends AbstractModule {
     }
 
     /**
-     * Current server tick. {@code Server#getCurrentTick()} exists on modern Paper; when it does not,
-     * a millisecond clock still advances animations, just not perfectly aligned to ticks.
+     * Current server tick.
+     *
+     * <p>{@code Server#getCurrentTick()} is looked up once and then reused: reflecting on every
+     * render call would put a method lookup into the per-tick path. When the method is missing the
+     * wall clock still advances animations, just not perfectly aligned to ticks.
      */
     private long currentTick() {
+        java.lang.reflect.Method method = tickMethod;
+        if (method == null) {
+            try {
+                method = org.bukkit.Server.class.getMethod("getCurrentTick");
+                tickMethod = method;
+            } catch (NoSuchMethodException | RuntimeException e) {
+                tickMethod = null;
+                return System.currentTimeMillis() / 50L;
+            }
+        }
         try {
-            java.lang.reflect.Method method = org.bukkit.Server.class.getMethod("getCurrentTick");
             Object value = method.invoke(plugin.getServer());
             if (value instanceof Number number) {
                 return number.longValue();

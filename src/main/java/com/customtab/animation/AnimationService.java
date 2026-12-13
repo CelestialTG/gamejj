@@ -26,6 +26,7 @@ public final class AnimationService {
 
     private volatile AnimationRenderer renderer = AnimationRenderer.empty();
     private volatile String lastError;
+    private volatile String budgetLine = "0 active, 0 updates/s";
 
     public AnimationService(JavaPlugin plugin) {
         Objects.requireNonNull(plugin, "plugin");
@@ -59,6 +60,11 @@ public final class AnimationService {
         return lastError;
     }
 
+    /** Frame changes per second of the loaded set, for diagnostics. */
+    public String budgetLine() {
+        return budgetLine;
+    }
+
     public Attempt loadInitial() {
         Attempt attempt = reloadAndApply();
         if (!attempt.ok()) {
@@ -74,7 +80,15 @@ public final class AnimationService {
             Map<String, AnimationDefinition> definitions = AnimationConfig.parse(raw);
             renderer = new AnimationRenderer(definitions, new AnimationCache());
             lastError = null;
-            logger.info("Animations loaded: " + definitions.size());
+            budgetLine = AnimationBudget.describe(definitions.values(), AnimationBudget.DEFAULT_WARN_PER_SECOND);
+            logger.info("Animations loaded: " + definitions.size() + " (" + budgetLine + ")");
+            if (AnimationBudget.perSecond(definitions.values()) > AnimationBudget.DEFAULT_WARN_PER_SECOND) {
+                logger.warning("Animation traffic " + budgetLine);
+                for (String offender : AnimationBudget.overBudget(definitions.values(),
+                        AnimationBudget.DEFAULT_WARN_PER_SECOND)) {
+                    logger.warning("  " + offender);
+                }
+            }
             return new Attempt(definitions.size(), null);
         } catch (ConfigException | IllegalArgumentException e) {
             lastError = e.getMessage();

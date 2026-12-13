@@ -72,12 +72,11 @@ public final class PresetService {
     }
 
     /**
-     * Applies a preset: validate, back up, write.
+     * Applies a preset: read, validate, back up, write.
      *
-     * @param name       preset id
-     * @param validation called with the parsed {@code tab/} content so the caller can surface errors
+     * @param name preset id
      */
-    public PresetApplyResult apply(String name, java.util.function.Consumer<PresetApplyResult> validation) {
+    public PresetApplyResult apply(String name) {
         Preset preset;
         try {
             preset = load(name);
@@ -95,11 +94,9 @@ public final class PresetService {
         }
 
         try {
-            validate(contents);
+            validate(contents, preset.name());
         } catch (ConfigException | IllegalArgumentException e) {
-            PresetApplyResult failure = PresetApplyResult.failure(preset.name(), e.getMessage());
-            validation.accept(failure);
-            return failure;
+            return PresetApplyResult.failure(preset.name(), e.getMessage());
         }
 
         Path backup = dataFolder.resolve("presets").resolve("backup-" + Instant.now().toEpochMilli());
@@ -121,9 +118,80 @@ public final class PresetService {
                     "write failed: " + e.getMessage());
         }
         logger.info("Preset '" + preset.name() + "' applied, backup at " + backup);
-        PresetApplyResult result = new PresetApplyResult(preset.name(), applied, backup.toString(), null);
-        validation.accept(result);
-        return result;
+        return new PresetApplyResult(preset.name(), applied, backup.toString(), null);
+    }
+
+    /**
+     * Restores the files of a backup created by {@link #apply(String)}.
+     *
+     * <p>The backup folder holds the previous version of each touched file under its plain name;
+     * restoring writes them back and then validates the result, so a corrupted backup is detected
+     * before it becomes active.
+     *
+     * @param backupDir folder such as {@code presets/backup-1700000000000}, or a bare folder name
+     */
+    public PresetApplyResult restore(String backupDir) {
+        Path directory = dataFolder.resolve("presets").resolve(backupDir);
+        if (!Files.isDirectory(directory)) {
+            return PresetApplyResult.failure(backupDir, "backup folder not found: " + directory);
+        }
+        Path resolvedRoot = dataFolder.toAbsolutePath().normalize();
+        if (!directory.toAbsolutePath().normalize().startsWith(resolvedRoot)) {
+            return PresetApplyResult.failure(backupDir, "backup folder outside the plugin directory");
+        }
+        try (java.util.stream.Stream<Path> files = Files.list(directory)) {
+            Map<String, String> contents = new LinkedHashMap<>();
+            for (Path source : (Iterable<Path>) files.sorted()::iterator) {
+                String name = source.getFileName().toString();
+                String target = "tab/" + name;
+                contents.put(target, Files.readString(source, StandardCharsets.UTF_8));
+            }
+            if (contents.isEmpty()) {
+                return PresetApplyResult.failure(backupDir, "backup folder is empty");
+            }
+            validate(contents, "restore " + backupDir);
+            List<String> restored = new ArrayList<>();
+            for (Map.Entry<String, String> entry : contents.entrySet()) {
+                Path target = dataFolder.resolve(entry.getKey());
+                Files.createDirectories(target.getParent());
+                Files.writeString(target, entry.getValue(), StandardCharsets.UTF_8);
+                restored.add(entry.getKey());
+            }
+            logger.info("Restored " + restored.size() + " files from " + directory);
+            return new PresetApplyResult("restore", restored, directory.toString(), null);
+        } catch (IOException e) {
+            return PresetApplyResult.failure(backupDir, "restore failed: " + e.getMessage());
+        } catch (ConfigException | IllegalArgumentException e) {
+            return PresetApplyResult.failure(backupDir, "backup is invalid: " + e.getMessage());
+        }
+    }
+
+    /** Backup folders created by earlier applies, newest first. */
+    public List<String> backups() {
+        Path root = dataFolder.resolve("presets");
+        if (!Files.isDirectory(root)) {
+            return List.of();
+        }
+        try (java.util.stream.Stream<Path> dirs = Files.list(root)) {
+            return dirs.filter(Files::isDirectory)
+                    .map(path -> path.getFileName().toString())
+                    .sorted(java.util.Comparator.comparingLong(PresetService::backupTime).reversed())
+                    .toList();
+        } catch (IOException e) {
+            return List.of();
+        }
+    }
+
+    /** Sort key of a backup folder; folders that do not follow the naming scheme sort last. */
+    private static long backupTime(String name) {
+        if (!name.startsWith("backup-")) {
+            return Long.MIN_VALUE;
+        }
+        try {
+            return Long.parseLong(name.substring("backup-".length()));
+        } catch (java.lang.NumberFormatException e) {
+            return Long.MIN_VALUE;
+        }
     }
 
     private String readResource(String path) throws IOException {
@@ -135,15 +203,24 @@ public final class PresetService {
         }
     }
 
-    /** Validates the preset as a full tab configuration before anything touches the disk. */
-    private static void validate(Map<String, String> contents) {
-        Map<String, Object> header = parseYaml(contents.get("tab/header.yml"));
-        Map<String, Object> footer = parseYaml(contents.get("tab/footer.yml"));
-        Map<String, Object> groups = parseYaml(contents.get("tab/groups.yml"));
-        TabConfigValidator.parse(header, footer, groups);
+    /**
+     * Validates the preset as a full tab configuration before anything touches the disk.
+     *
+     * <p>Errors are prefixed with the preset name: the files are not on disk yet, so a bare
+     * {@code header.lines[2]} would not tell the operator where to look.
+     */
+    static void validate(Map<String, String> contents, String preset) {
+        Map<String, Object> header = parseYaml(contents.get("tab/header.yml"), preset, "tab/header.yml");
+        Map<String, Object> footer = parseYaml(contents.get("tab/footer.yml"), preset, "tab/footer.yml");
+        Map<String, Object> groups = parseYaml(contents.get("tab/groups.yml"), preset, "tab/groups.yml");
+        try {
+            TabConfigValidator.parse(header, footer, groups);
+        } catch (ConfigException e) {
+            throw new ConfigException("preset '" + preset + "': " + e.getMessage(), e);
+        }
     }
 
-    private static Map<String, Object> parseYaml(String text) {
+    static Map<String, Object> parseYaml(String text, String preset, String file) {
         if (text == null) {
             return Map.of();
         }
@@ -153,7 +230,7 @@ public final class PresetService {
                 return Map.of();
             }
             if (!(data instanceof Map<?, ?> map)) {
-                throw new ConfigException("preset file must contain a mapping");
+                throw new ConfigException("preset '" + preset + "' " + file + ": root must be a mapping");
             }
             Map<String, Object> result = new LinkedHashMap<>();
             map.forEach((key, value) -> result.put(String.valueOf(key), value));
@@ -161,7 +238,8 @@ public final class PresetService {
         } catch (ConfigException e) {
             throw e;
         } catch (RuntimeException e) {
-            throw new ConfigException("preset YAML error: " + e.getMessage());
+            throw new ConfigException("preset '" + preset + "' " + file + ": YAML error: "
+                    + e.getMessage(), e);
         }
     }
 }

@@ -24,7 +24,7 @@ class AnimationConfigTest {
 
         assertEquals(4, parsed.size());
         assertEquals(2, parsed.get("moon").framesPerCycle());
-        assertEquals(16, parsed.get("name").framesPerCycle(), "3 stops x 8 is the gradient cycle");
+        assertEquals(2, parsed.get("name").framesPerCycle(), "gradient cycle is 2 frames per character");
         assertEquals(4, parsed.get("welcome").framesPerCycle(), "2 chars + 2 hold frames");
         assertEquals(2, parsed.get("alert").framesPerCycle());
     }

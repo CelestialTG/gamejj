@@ -71,6 +71,36 @@ class LineTemplateTest {
     }
 
     @Test
+    void animationColonFormIsNormalised() {
+        LineTemplate colon = LineTemplate.compile("%anim:moon%");
+        LineTemplate underscore = LineTemplate.compile("%anim_moon%");
+
+        assertEquals(List.of("anim_moon"), colon.placeholders());
+        assertEquals(List.of("anim_moon"), underscore.placeholders());
+        assertEquals(new Part.Placeholder("anim_moon", "anim", true), colon.parts().get(0));
+    }
+
+    @Test
+    void animationTagFormIsParsed() {
+        LineTemplate line = LineTemplate.compile("<anim:moon>");
+
+        assertEquals(List.of("moon"), line.animations());
+        assertEquals(new Part.Anim("moon"), line.parts().get(0));
+    }
+
+    @Test
+    void animationPlaceholdersAreMarkupButOthersAreNot() {
+        LineTemplate line = LineTemplate.compile("%anim_moon% %player_name%");
+
+        java.util.List<Part.Placeholder> placeholders = line.parts().stream()
+                .filter(Part.Placeholder.class::isInstance)
+                .map(Part.Placeholder.class::cast)
+                .toList();
+        org.junit.jupiter.api.Assertions.assertTrue(placeholders.get(0).markup(), "animations are markup");
+        org.junit.jupiter.api.Assertions.assertFalse(placeholders.get(1).markup(), "player text is escaped");
+    }
+
+    @Test
     void invalidPlaceholderFails() {
         assertThrows(IllegalArgumentException.class, () -> LineTemplate.compile("%bad-name%"));
     }
