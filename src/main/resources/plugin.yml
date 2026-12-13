@@ -1,0 +1,50 @@
+name: CustomTAB
+version: "${version}"
+main: com.customtab.CustomTabPlugin
+api-version: '1.21'
+description: "CUSTOMTAB - beyond the ordinary player list."
+author: gamejj
+website: https://github.com/CelestialTG/gamejj
+folia-supported: false
+
+commands:
+  customtab:
+    description: CUSTOMTAB main command
+    usage: "/customtab <info|modules|reload|diagnose|validate|performance|image|pack|preset|debug>"
+    aliases: [ctab]
+    permission: customtab.admin
+
+permissions:
+  customtab.admin:
+    description: Base access to CUSTOMTAB commands
+    default: op
+  customtab.reload:
+    description: Reload configuration
+    default: op
+  customtab.diagnose:
+    description: Run diagnostics
+    default: op
+  customtab.performance:
+    description: Show performance metrics
+    default: op
+  customtab.images:
+    description: Image library access
+    default: op
+  customtab.images.import:
+    description: Import images
+    default: op
+  customtab.images.delete:
+    description: Delete images
+    default: op
+  customtab.pack:
+    description: Resource pack operations
+    default: op
+  customtab.presets:
+    description: Preset operations
+    default: op
+  customtab.preview:
+    description: Preview rendering
+    default: op
+  customtab.debug:
+    description: Debug players
+    default: op

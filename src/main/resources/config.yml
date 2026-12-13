@@ -1,0 +1,17 @@
+# CUSTOMTAB - main configuration
+# Changes are applied only after validation. If the new file is invalid,
+# the previous working configuration stays active (see /customtab reload).
+
+config-version: 1
+
+modules:
+  tab: true
+  # image, animation, scoreboard, bossbar, nametags, diagnostics are
+  # introduced in later stages; switching an unknown module on/off has no effect.
+
+update:
+  # How often TAB components are re-rendered, in ticks (20 ticks = 1 second).
+  interval-ticks: 20
+
+diagnostics:
+  log-validation: true
