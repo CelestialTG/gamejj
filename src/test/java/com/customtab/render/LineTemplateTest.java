@@ -1,0 +1,55 @@
+package com.customtab.render;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+class LineTemplateTest {
+
+    @Test
+    void plainTextIsOnePart() {
+        LineTemplate line = LineTemplate.compile("<gradient:#55AAFF:#AA55FF>MOON</gradient>");
+
+        assertEquals(1, line.parts().size());
+        assertEquals("<gradient:#55AAFF:#AA55FF>MOON</gradient>", line.source());
+    }
+
+    @Test
+    void splitsPlaceholdersAndText() {
+        LineTemplate line = LineTemplate.compile("Welcome, %player_name%!");
+
+        assertEquals(List.of("player_name"), line.placeholders());
+        assertEquals(3, line.parts().size());
+        assertEquals(new Part.Text("Welcome, "), line.parts().get(0));
+        assertEquals(new Part.Placeholder("player_name", "player"), line.parts().get(1));
+        assertEquals(new Part.Text("!"), line.parts().get(2));
+    }
+
+    @Test
+    void detectsImageTags() {
+        LineTemplate line = LineTemplate.compile("<image:logo>");
+
+        assertEquals(List.of("logo"), line.images());
+        assertEquals(new Part.Image("logo"), line.parts().get(0));
+    }
+
+    @Test
+    void blankLineIsBlank() {
+        assertTrueBlank(LineTemplate.compile(""));
+        assertTrueBlank(LineTemplate.compile("   "));
+        assertFalse(LineTemplate.compile("%player_name%").isBlank());
+    }
+
+    private static void assertTrueBlank(LineTemplate line) {
+        org.junit.jupiter.api.Assertions.assertTrue(line.isBlank(), "expected blank: " + line);
+    }
+
+    @Test
+    void invalidPlaceholderFails() {
+        assertThrows(IllegalArgumentException.class, () -> LineTemplate.compile("%bad-name%"));
+    }
+}

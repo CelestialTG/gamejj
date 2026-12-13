@@ -1,20 +1,15 @@
 package com.customtab.config;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Logger;
 
 import org.bukkit.plugin.java.JavaPlugin;
-import org.yaml.snakeyaml.Yaml;
 
 /**
- * Owns the active configuration snapshot and its atomic replacement.
+ * Owns the active root configuration snapshot and its atomic replacement.
  *
  * <p>Flow for every load or reload: read YAML from disk -> parse and validate into an immutable
  * {@link RootConfig} -> only if that succeeded, swap the snapshot. If anything fails, the
@@ -49,7 +44,7 @@ public final class ConfigService {
         Attempt attempt = read();
         if (attempt.ok()) {
             current = attempt.config();
-            logger.info("Configuration loaded from " + file);
+            logger.info("Configuration loaded from " + file.getFileName());
         } else {
             logger.severe("Configuration is invalid, using defaults until fixed: " + attempt.error());
         }
@@ -80,35 +75,12 @@ public final class ConfigService {
         if (!Files.exists(file)) {
             return new Attempt(null, "config.yml not found at " + file);
         }
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            Object data = new Yaml().load(reader);
-            Map<String, Object> raw = toStringMap(data);
+        try {
+            Map<String, Object> raw = YamlFile.read(file);
             return new Attempt(ConfigValidator.parse(raw), null);
-        } catch (IOException e) {
-            return new Attempt(null, "could not read " + file + ": " + e.getMessage());
         } catch (ConfigException e) {
             return new Attempt(null, e.getMessage());
-        } catch (RuntimeException e) {
-            // Malformed YAML surfaces as a parser-specific RuntimeException
-            return new Attempt(null, "YAML error: " + e.getMessage());
         }
-    }
-
-    private static Map<String, Object> toStringMap(Object data) {
-        if (data == null) {
-            return Map.of();
-        }
-        if (!(data instanceof Map<?, ?> map)) {
-            throw new ConfigException("root of config.yml must be a mapping");
-        }
-        Map<String, Object> result = new LinkedHashMap<>();
-        for (Map.Entry<?, ?> entry : map.entrySet()) {
-            if (entry.getKey() == null) {
-                continue;
-            }
-            result.put(entry.getKey().toString(), entry.getValue());
-        }
-        return result;
     }
 
     /**

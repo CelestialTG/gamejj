@@ -28,7 +28,7 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
 
     private static final String PREFIX = "[CustomTAB] ";
     private static final List<String> SUBCOMMANDS =
-            List.of("info", "modules", "reload", "validate", "diagnose", "performance");
+            List.of("info", "modules", "reload", "validate", "diagnose", "performance", "preview");
 
     private final CustomTabPlugin plugin;
 
@@ -50,6 +50,7 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             case "validate" -> validate(sender);
             case "diagnose" -> diagnose(sender);
             case "performance" -> performance(sender);
+            case "preview" -> preview(sender);
             default -> {
                 sender.sendMessage(Component.text(PREFIX + "Unknown subcommand: " + args[0], NamedTextColor.RED));
                 sendHelp(sender);
@@ -83,22 +84,35 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
             return;
         }
         ConfigService.Attempt attempt = plugin.configService().reloadAndApply();
-        if (attempt.ok()) {
-            plugin.applyConfig(attempt.config());
-            sender.sendMessage(Component.text(PREFIX + "Configuration reloaded.", NamedTextColor.GREEN));
-        } else {
+        if (!attempt.ok()) {
             sender.sendMessage(Component.text(PREFIX + "Reload rejected, previous config stays active: "
                     + attempt.error(), NamedTextColor.RED));
+            return;
         }
+        ConfigService.Attempt tabAttempt = plugin.tabConfigService().reloadAndApply();
+        if (!tabAttempt.ok()) {
+            sender.sendMessage(Component.text(PREFIX + "Root config reloaded, but tab/ files were rejected; "
+                    + "previous TAB setup stays active: " + tabAttempt.error(), NamedTextColor.YELLOW));
+            return;
+        }
+        plugin.applyConfig(attempt.config());
+        sender.sendMessage(Component.text(PREFIX + "Configuration reloaded (groups: "
+                + plugin.tabConfigService().current().groups().size() + ").", NamedTextColor.GREEN));
     }
 
     private void validate(CommandSender sender) {
         ConfigService.Attempt attempt = plugin.configService().validate();
-        if (attempt.ok()) {
-            sender.sendMessage(Component.text(PREFIX + "Configuration is valid.", NamedTextColor.GREEN));
-        } else {
-            sender.sendMessage(Component.text(PREFIX + "Configuration problems: " + attempt.error(),
-                    NamedTextColor.RED));
+        ConfigService.Attempt tabAttempt = plugin.tabConfigService().validate();
+        if (attempt.ok() && tabAttempt.ok()) {
+            sender.sendMessage(Component.text(PREFIX + "Configuration is valid (config.yml + tab/).",
+                    NamedTextColor.GREEN));
+            return;
+        }
+        if (!attempt.ok()) {
+            sender.sendMessage(Component.text(PREFIX + "config.yml: " + attempt.error(), NamedTextColor.RED));
+        }
+        if (!tabAttempt.ok()) {
+            sender.sendMessage(Component.text(PREFIX + "tab/: " + tabAttempt.error(), NamedTextColor.RED));
         }
     }
 
@@ -122,6 +136,10 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text(" - config.yml: ", NamedTextColor.GRAY)
                 .append(attempt.ok() ? Component.text("valid", NamedTextColor.GREEN)
                         : Component.text(attempt.error(), NamedTextColor.RED)));
+        ConfigService.Attempt tabAttempt = plugin.tabConfigService().validate();
+        sender.sendMessage(Component.text(" - tab/: ", NamedTextColor.GRAY)
+                .append(tabAttempt.ok() ? Component.text("valid", NamedTextColor.GREEN)
+                        : Component.text(tabAttempt.error(), NamedTextColor.RED)));
     }
 
     private void performance(CommandSender sender) {
@@ -133,6 +151,35 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text(" - update interval: " + interval + " ticks", NamedTextColor.GRAY));
         sender.sendMessage(Component.text(" - online players: " + plugin.getServer().getOnlinePlayers().size(),
                 NamedTextColor.GRAY));
+        plugin.modules().find("tab").ifPresent(module -> sender.sendMessage(Component.text(" - tab: "
+                + module.health().detail(), NamedTextColor.GRAY)));
+    }
+
+    private void preview(CommandSender sender) {
+        if (!has(sender, "customtab.preview")) {
+            return;
+        }
+        if (!(sender instanceof org.bukkit.entity.Player player)) {
+            sender.sendMessage(Component.text(PREFIX + "Only players can preview.", NamedTextColor.RED));
+            return;
+        }
+        var tab = plugin.modules().find("tab")
+                .filter(com.customtab.tab.TabModule.class::isInstance)
+                .map(com.customtab.tab.TabModule.class::cast);
+        if (tab.isEmpty() || tab.get().engine() == null) {
+            sender.sendMessage(Component.text(PREFIX + "TAB module is not running.", NamedTextColor.RED));
+            return;
+        }
+        var preview = tab.get().engine().preview(player,
+                plugin.getServer().getOnlinePlayers().size());
+        sender.sendMessage(Component.text(PREFIX + "Header preview (lines):", NamedTextColor.AQUA));
+        for (String line : preview.header().split("\n", -1)) {
+            sender.sendMessage(Component.text(" | " + line, NamedTextColor.GRAY));
+        }
+        sender.sendMessage(Component.text(PREFIX + "Footer preview (lines):", NamedTextColor.AQUA));
+        for (String line : preview.footer().split("\n", -1)) {
+            sender.sendMessage(Component.text(" | " + line, NamedTextColor.GRAY));
+        }
     }
 
     private boolean has(CommandSender sender, String permission) {
@@ -154,7 +201,7 @@ public final class CustomTabCommand implements CommandExecutor, TabCompleter {
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(Component.text(PREFIX + "Commands:", NamedTextColor.AQUA));
         sender.sendMessage(Component.text(" /customtab info | modules | validate", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text(" /customtab reload | diagnose | performance", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(" /customtab reload | diagnose | performance | preview", NamedTextColor.GRAY));
     }
 
     @Override

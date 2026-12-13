@@ -1,98 +1,139 @@
-# AGENTS.md — навигатор по скиллам проекта
+# AGENTS.md — инструкции проекта CUSTOMTAB
 
-> Этот файл — «карта в голове»: что читать перед какой задачей.
-> Полные конспекты лежат в [`docs/skills/`](docs/skills/). Источники — внешние репозитории скиллов (см. ссылки в каждом конспекте).
-> Правило: **перед написанием кода по теме — открыть соответствующий конспект и свериться с ним**, а не вспоминать по памяти.
+> Единый источник правил для людей и ИИ-агентов. Читать целиком перед любой задачей.
+> Компаньон-файлы: [docs/CUSTOMTAB-stages.md](docs/CUSTOMTAB-stages.md) (этапы) ·
+> [docs/CUSTOMTAB-decisions.md](docs/CUSTOMTAB-decisions.md) (решения) ·
+> [docs/CUSTOMTAB-feasibility.md](docs/CUSTOMTAB-feasibility.md) (ограничения) ·
+> [docs/skills/](docs/skills/) (технические конспекты).
 
-## О проекте
+## 1. Что за проект
 
-**CUSTOMTAB** — модульный Paper-плагин: TAB-лист, префиксы/группы, header/footer, Scoreboard, BossBar, Nametags, собственный Image Engine (PNG/GIF → bitmap font → ресурспак), анимации, диагностика. Позиционирование — «конкурент TAB, но со своим движком изображений».
+**CUSTOMTAB** — модульный Paper-плагин: TAB-лист, префиксы/группы, header/footer, Scoreboard,
+BossBar, Nametags, собственный Image Engine (PNG/GIF → bitmap font → ресурспак), анимации,
+диагностика. Позиционирование — «конкурент TAB, но со своим движком изображений и честной
+диагностикой».
 
-- Полное ТЗ: см. историю проекта.
-- Оценка реализуемости, ограничения клиента и пересмотренный roadmap: [`docs/CUSTOMTAB-feasibility.md`](docs/CUSTOMTAB-feasibility.md).
-- Решения по открытым вопросам (пакетный слой, целевые версии Paper) фиксировать в `docs/CUSTOMTAB-decisions.md` по мере принятия.
+- Java-пакет: `com.customtab`. Артефакт: `CustomTAB-<version>.jar`.
+- Ветка работы: `arena/af84b59f-gamejj` (только она; не переключаться).
+- Текущий этап: **1 — Core TAB** (см. stages).
 
-Применимые конспекты: `paper-chest-gui` (админ-меню), `paper-sqlite-repository` (если появится персистентность), `minecraft-plugin-development` (архитектура модулей и фаз), `minecraft-testing` (JUnit/MockBukkit), `minecraft-plugin-dev` (каркас).
-
-## Целевой стек проекта
+## 2. Стек и версии
 
 | Параметр | Значение |
 |---|---|
-| Платформа | **Paper** (Paper API, без Paperweight/NMS, пока не доказана необходимость) |
-| Версии | Paper **1.21.11** и **26.3** — шаблоны должны компилироваться на обеих |
-| Java | **21** (toolchain) |
-| Сборка | Gradle **Kotlin DSL** (`build.gradle.kts`), Shadow для shade |
-| Зависимость | `compileOnly 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'` |
-| Тесты | JUnit 5; ядро логики без Bukkit; MockBukkit — для событий/команд/инвентаря |
-| Профиль игры | Мини-игры / PvP-арены / дуэли: одноразовые миры, combat tag, chest-GUI, SQLite-статистика |
+| Платформа | Paper, чистый API (без NMS/Paperweight до этапа 1.5) |
+| Версия | Paper **1.21.11**, Java **21** (D1); 26.x — отдельный трек после этапа 1 |
+| Сборка | Gradle (Kotlin DSL), `gradle build`; wrapper не коммитим — версия Gradle закреплена в CI |
+| Зависимости | `compileOnly paper-api`; тесты: `paper-api` + JUnit 5 + Adventure |
+| Текст | Adventure, MiniMessage **strict** через `MiniMessages` |
+| Тесты | JUnit 5; ядро без Bukkit; MockBukkit — позже при необходимости |
 
----
+## 3. Как проверять работу (важно)
 
-## Таблица роутинга: задача → скилл
+1. **Локального JDK в рабочей среде нет.** Единственный компилятор — GitHub Actions
+   (`.github/workflows/build.yml`, JDK 21 + Gradle 8.10.2).
+2. Перед коммитом: самостоятельно просмотреть изменённые файлы на согласованность импортов,
+   сигнатур и вызовов (компилятора нет).
+3. После пуша: **проверить статус CI** (`gh run list`, `gh run watch`) и артефакт `CustomTAB-jar`.
+4. Если CI красный — чинить до перехода к следующей задаче; не накапливать ошибки.
+5. Тесты писать так, чтобы они были осмысленными без сервера: чистая логика — JUnit.
 
-| Когда задача про… | Смотреть конспект | Ключевое |
-|---|---|---|
-| Одноразовые миры, арены с ресетом, `WorldCreator`, void-генератор, копирование/удаление папок миров | [`docs/skills/paper-disposable-world.md`](docs/skills/paper-disposable-world.md) | swap vs in-place; `.copying`/`.deleting`; `dimensions/minecraft/<name>` на 26.x |
-| PvP-тег, запрет побега из боя, блокировка команд/телепортов в бою, «кто нанёс урон» (стрелы/зелья/TNT/кристаллы/якоря/волки) | [`docs/skills/paper-combat-tag.md`](docs/skills/paper-combat-tag.md) | ядро без Bukkit; матрица атрибуции урона; kick/quit различие |
-| Меню-сундуки, магазины, пагинация, защита от дюпа в GUI | [`docs/skills/paper-chest-gui.md`](docs/skills/paper-chest-gui.md) | один `GuiListener`; отмена shift/номеров/драга; ревалидация каждого клика |
-| Сохранение данных игроков, статистика, рейтинг, миграции схемы | [`docs/skills/paper-sqlite-repository.md`](docs/skills/paper-sqlite-repository.md) | одно соединение WAL; `user_version`; write-behind; синхронный flush в `onDisable` |
-| Базовый каркас плагина: `plugin.yml`, команды, слушатели, PDC, Adventure, планировщики, Vault | [`docs/skills/minecraft-plugin-dev.md`](docs/skills/minecraft-plugin-dev.md) | `api-version: '1.21'`; `ignoreCancelled`; main-thread границы |
-| Автотесты: JUnit, MockBukkit, GameTests, CI | [`docs/skills/minecraft-testing.md`](docs/skills/minecraft-testing.md) | логика тестируется без сервера; `performTicks`; GitHub Actions |
-| Архитектура геймплея: фазы матча, команды, киты, арены, профили, перки, квесты, экономика | [`docs/skills/minecraft-plugin-development.md`](docs/skills/minecraft-plugin-development.md) | состояние как объекты, а не флаги; изоляция арен; чек-лист валидации |
-
-Если тема не пересекается ни с одной строкой — действовать по общим правилам ниже и по `minecraft-plugin-dev.md`.
-
----
-
-## Железные правила (применять ВСЕГДА, из всех скиллов)
+## 4. Железные правила кода
 
 ### Потоки
-1. **Главный поток** — только он трогает `World`, `Block`, сущности, инвентари, скорборды, `WorldCreator`, `unloadWorld`, `setGameRule`, `teleport`.
-2. **Async** — только файловый I/O, JDBC, HTTP, тяжёлые вычисления. В async-лямбды передаются только `Path`/`String`/`UUID`/иммутабельные данные — **никогда `Player`, `World`, `Inventory`, `ItemStack`**.
-3. Возврат на главный поток — через `runTask`, `teleportAsync`-колбэк (Paper гарантирует main thread), `Menus.openOnMain`.
-4. **В `onDisable` планировщик уже не принимает задачи** (`runTask` бросит `IllegalPluginAccessException`). Всё финальное — синхронно: `flusher.close()`, `database.close()`, `Menus.closeAll()`; в обработчике `InventoryCloseEvent` — ранний `if (!plugin.isEnabled()) return;` перед шедулингом.
+1. Main thread — единственное место для `World`, `Block`, сущностей, инвентарей, скорбордов,
+   `WorldCreator`, `unloadWorld`, `teleport`.
+2. Async — только файловый I/O, JDBC, HTTP, тяжёлая обработка изображений. В async-лямбды
+   передавать только `Path`/`String`/`UUID`/иммутабельные данные, **никогда `Player`/`World`/`Inventory`**.
+3. Возврат на main — `runTask`/колбэк `teleportAsync`/`openOnMain`.
+4. `PlaceholderAPI` — **только main thread** (расширения не обязаны быть async-safe).
+5. В `onDisable` шедулер уже не принимает задачи: финальные действия — синхронно.
 
-### Жизненный цикл и утечки
-5. Любую периодическую задачу хранить в поле и отменять в `onDisable` / на конце матча; задачи сами должны прекращаться при выходе из ожидаемого состояния.
-6. В долгих мапах ключ — **`UUID`**, не `Player`; чистить на quit/kick/death/match-end/disable.
-7. Каждый путь завершения арены/матча обязан вызывать `destroy()` (иначе `All N arena names are in use`).
+### Жизненный цикл
+6. Каждая периодическая задача хранится в поле и отменяется в `onDisable` и на конце матча/сессии.
+7. Задачи сами прекращаются при выходе из ожидаемого состояния; никаких «висящих» тикеров.
+8. В долгих мапах ключ — `UUID`; чистить на quit/kick/death/disable.
+9. Модуль обязан быть независимым: падение/выключение одного не ломает остальные
+   (`ModuleRegistry` это обеспечивает — не обходить).
 
-### Безопасность данных
-8. **Не доверять экрану**: в GUI ревалидировать права, баланс и существование листинга на каждом клике; дебаунс (`LatestOnly`).
-9. **SQL только через `PreparedStatement`** с `?`; миграции — только добавлять новые шаги, никогда не править опубликованные.
-10. Не шадить `sqlite-jdbc` (JNI) — только `compileOnly` + `libraries:` в `plugin.yml`.
-11. Никаких `@Deprecated` API: `org.bukkit.GameRule` константы, `shouldGenerateBedrock()`, `keepSpawnLoaded(TriState)`, `Block#getBlockKey` — не использовать.
+### Текст и данные
+10. Весь видимый текст — из конфигов (`tab/*.yml`), не хардкодить в коде.
+11. Значения плейсхолдеров **экранируются** (`Escapes.escapeMarkup`) до подстановки в markup:
+    имена игроков и PAPI-вывод не должны исполняться как MiniMessage.
+12. MiniMessage — строгий; шаблоны валидируются при загрузке конфига, а не в рантайме.
+13. Конфиг применяется только после полной валидации; при ошибке живёт предыдущая версия
+    (снапшот + откат, `ConfigService`/`TabConfigService` — сохранять этот контракт).
+14. Значения геймплея/оформления — из конфига с разумными дефолтами; ключи стабильные.
 
-### Игровая логика
-12. Значения геймплея (урон, кулдауны, награды, длительности, сообщения) — **в конфиге**, не в коде; разумные дефолты.
-13. Состояние матча/игрока — **явные объекты** (фаза, роль, команда, alive/spectator), а не россыпь `boolean`.
-14. Изоляция арен: чат, видимость, скорборды, лут, владение сущностями — не пересекаются между инстансами.
-15. Атрибуция урона — по матрице combat-tag; урон без атрибуции игроку (огонь/падение/пустота) **не** сбрасывает и не создаёт тег.
-16. Регистрация в синхроне: добавил команду/слушатель/разрешение — обнови `plugin.yml`, `onEnable`, конфиг, права в одном изменении.
+### Совместимость
+15. Без `@Deprecated` API: константы `org.bukkit.GameRule`, `shouldGenerateBedrock()`,
+    `keepSpawnLoaded(TriState)`, `Block#getBlockKey` — не использовать.
+16. Опциональные интеграции (PAPI/LuckPerms/Vault) — только через `softdepend`/рефлексию,
+    отсутствие не должно ломать плагин.
+17. PAPI-синтаксис — с префиксом плагина (`%vault_balance%`), без префикса — только встроенные.
 
----
+### Документация
+18. Каждый этап обновляет: `docs/CUSTOMTAB-stages.md` (чекбоксы), отчёт `docs/CUSTOMTAB-report-stageN.md`,
+    этот файл (если меняются правила), README при изменении команд.
+19. Задача не считается выполненной без обновлённого отчёта и чекбоксов.
 
-## Чек-лист перед сдачей любой задачи
+## 5. Процесс этапов
 
-- [ ] Код компилируется на целевой API (Paper 1.21.11 / 26.3), импорты из правильного стека.
-- [ ] `plugin.yml` / `paper-plugin.yml` соответствует поведению (команды, права, `libraries`).
-- [ ] Ни одного обращения к Bukkit-состоянию из async; возврат на main thread есть.
-- [ ] Все пути очистки: quit, kick, death, конец матча, `onDisable`.
-- [ ] Нет утечек: задачи отменены, миры удалены, меню закрыты, временные сущности убраны.
-- [ ] Конфиг-ключи, на которые ссылается код, существуют или имеют дефолты.
-- [ ] Нет дублирования логики: детерминированное ядро вынесено из Bukkit (тестируемо JUnit).
-- [ ] Прогнаны `./gradlew test` (или объяснено, почему нельзя).
+1. Открыть `docs/CUSTOMTAB-stages.md`, взять первую незакрытую задачу текущего этапа.
+2. Реализовать + тесты (чистая логика — обязательно).
+3. Проверить себя по чек-листу раздела 6.
+4. Обновить чекбоксы и отчёт, закоммитить, запушить, дождаться зелёного CI.
+5. Перейти к следующей задаче; новый этап — только после DoD текущего.
 
----
+## 6. Чек-лист перед сдачей
 
-## Индекс конспектов
+- [ ] Код компилируется в CI (импорты, сигнатуры, дженерики сведены вручную).
+- [ ] Нет обращений к Bukkit из async; возврат на main есть.
+- [ ] Все пути очистки: quit, kick, death, конец сессии, `onDisable`.
+- [ ] Конфиг-ключи, на которые ссылается код, существуют или имеют дефолт.
+- [ ] Тексты из конфигов; значения экранируются; MiniMessage strict проходит.
+- [ ] Тесты покрывают новую чистую логику.
+- [ ] Обновлены stages/отчёт.
+- [ ] CI зелёный, артефакт собран.
 
-| Файл | Источник |
+## 7. Карта кода
+
+```
+src/main/java/com/customtab/
+├── CustomTabPlugin.java        вход: сервисы, реестр модулей, команда
+├── core/                       Module, ModuleHealth, ModuleRegistry, AbstractModule (без Bukkit)
+├── config/                     RootConfig, ConfigValidator/Service, TabConfigService,
+│                               TabConfigValidator, YamlFile, ConfigException
+├── render/                     Part, LineTemplate, TemplateRenderer, PlaceholderResolver,
+│                               MiniMessages, Escapes (без Bukkit, кроме MiniMessages)
+├── tab/                        TabModule, HeaderFooterEngine, TabContext, Group, GroupRegistry,
+│                               PlayerSorter
+├── integrations/               PlaceholderApiHook (рефлексия)
+└── command/                    CustomTabCommand
+src/main/resources/             plugin.yml, config.yml, tab/{header,footer,groups}.yml
+src/test/java/com/customtab/    core/, config/, render/, tab/
+```
+
+## 8. Роутинг к техническим конспектам
+
+| Когда задача про… | Смотреть |
 |---|---|
-| [`docs/skills/paper-disposable-world.md`](docs/skills/paper-disposable-world.md) | MrPippi/MJP-Paper-Skills → `Skills/paper/paper-disposable-world/SKILL.md` |
-| [`docs/skills/paper-combat-tag.md`](docs/skills/paper-combat-tag.md) | MrPippi/MJP-Paper-Skills → `Skills/paper/paper-combat-tag/SKILL.md` |
-| [`docs/skills/paper-chest-gui.md`](docs/skills/paper-chest-gui.md) | MrPippi/MJP-Paper-Skills → `Skills/paper/paper-chest-gui/SKILL.md` |
-| [`docs/skills/paper-sqlite-repository.md`](docs/skills/paper-sqlite-repository.md) | MrPippi/MJP-Paper-Skills → `Skills/paper/paper-sqlite-repository/SKILL.md` |
-| [`docs/skills/minecraft-plugin-dev.md`](docs/skills/minecraft-plugin-dev.md) | shixinzia/minecraft-codex-skills → `.agents/skills/minecraft-plugin-dev/SKILL.md` |
-| [`docs/skills/minecraft-testing.md`](docs/skills/minecraft-testing.md) | shixinzia/minecraft-codex-skills → `.agents/skills/minecraft-testing/SKILL.md` |
-| [`docs/skills/minecraft-plugin-development.md`](docs/skills/minecraft-plugin-development.md) | github/awesome-copilot → `skills/minecraft-plugin-development/SKILL.md` |
+| Одноразовые миры/арены, `WorldCreator` | `docs/skills/paper-disposable-world.md` |
+| PvP-тег, атрибуция урона | `docs/skills/paper-combat-tag.md` |
+| Chest-GUI, магазины, защита от дюпа | `docs/skills/paper-chest-gui.md` |
+| SQLite/персистентность | `docs/skills/paper-sqlite-repository.md` |
+| Каркас плагина, PDC, Adventure, конфиг | `docs/skills/minecraft-plugin-dev.md` |
+| Тесты (JUnit/MockBukkit/CI) | `docs/skills/minecraft-testing.md` |
+| Архитектура геймплея, изоляция модулей | `docs/skills/minecraft-plugin-development.md` |
+
+## 9. Текущее состояние (обновлять при каждом этапе)
+
+| Этап | Статус | Отчёт |
+|---|---|---|
+| 0 — Каркас | ✅ код; ⏳ CI-подтверждение | — |
+| 1 — Core TAB | ✅ header/footer, группы, шаблоны, reload, preview, тесты; ⏳ CI | `docs/CUSTOMTAB-report-stage1.md` |
+| 2 — Image & Pack | ⏳ не начат | — |
+| 3 — Анимации/пресеты | ⏳ не начат | — |
+| 4 — Scoreboard/BossBar/Nametags | ⏳ не начат | — |
+| 5 — Диагностика/профайлер/API | ⏳ не начат | — |
+| 6 — 1.0 | ⏳ не начат | — |

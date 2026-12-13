@@ -1,0 +1,22 @@
+# Display groups.
+#
+# Selection: groups with a permission are checked from the highest priority down;
+# the first match wins. When nothing matches, the single group without a permission
+# (the default group) is used. Exactly one default group is allowed.
+
+owner:
+  priority: 100
+  permission: "rank.owner"
+  prefix: "<gradient:#FF5555:#FFAA00>OWNER</gradient> "
+  suffix: ""
+
+admin:
+  priority: 90
+  permission: "rank.admin"
+  prefix: "<red>ADMIN</red> "
+  suffix: ""
+
+player:
+  priority: 10
+  prefix: "<gray>PLAYER</gray> "
+  suffix: ""

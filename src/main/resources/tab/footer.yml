@@ -1,0 +1,8 @@
+# TAB footer. Same syntax as the header.
+
+enabled: true
+lines:
+  - ""
+  - "Online: %server_online%"
+  - "Ping: %player_ping% ms"
+  - "<gray>play.example.net</gray>"

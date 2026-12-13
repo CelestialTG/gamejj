@@ -7,17 +7,19 @@ import org.bukkit.plugin.java.JavaPlugin;
 import com.customtab.command.CustomTabCommand;
 import com.customtab.config.ConfigService;
 import com.customtab.config.RootConfig;
+import com.customtab.config.TabConfigService;
 import com.customtab.core.ModuleRegistry;
 import com.customtab.tab.TabModule;
 
 /**
- * CUSTOMTAB entry point: wires the module registry, the configuration service and the command.
+ * CUSTOMTAB entry point: wires the module registry, configuration services and the command.
  *
  * <p>Every stage of the roadmap adds its module here (see {@code docs/CUSTOMTAB-stages.md}).
  */
 public final class CustomTabPlugin extends JavaPlugin {
 
     private ConfigService configService;
+    private TabConfigService tabConfigService;
     private ModuleRegistry modules;
 
     @Override
@@ -25,8 +27,11 @@ public final class CustomTabPlugin extends JavaPlugin {
         configService = new ConfigService(this);
         configService.loadInitial();
 
+        tabConfigService = new TabConfigService(this);
+        tabConfigService.loadInitial();
+
         modules = new ModuleRegistry(getLogger());
-        modules.register(new TabModule(this, configService.current().update().intervalTicks()));
+        modules.register(new TabModule(this, tabConfigService, configService.current().update().intervalTicks()));
 
         modules.enableAll(this::isModuleEnabled);
 
@@ -49,22 +54,28 @@ public final class CustomTabPlugin extends JavaPlugin {
         return configService;
     }
 
+    public TabConfigService tabConfigService() {
+        return tabConfigService;
+    }
+
     public ModuleRegistry modules() {
         return modules;
     }
 
     /**
-     * Applies a freshly validated configuration to running modules.
+     * Applies reloaded configuration to running modules.
      *
-     * <p>For now only the update interval of the TAB module can change at runtime; modules that
-     * are switched off or on in the file require a restart, which the reload command reports.
+     * <p>Root config changes (interval) apply immediately; {@code tab/} files are re-read and swapped
+     * in only after validation. Module on/off toggles require a restart in this build.
      */
     public void applyConfig(RootConfig config) {
         modules.find("tab")
                 .filter(TabModule.class::isInstance)
                 .map(TabModule.class::cast)
-                .ifPresent(tab -> tab.applyInterval(config.update().intervalTicks()));
-        // Reloading cannot start or stop modules yet: report which toggles changed.
+                .ifPresent(tab -> {
+                    tab.applyInterval(config.update().intervalTicks());
+                    tab.applyConfig();
+                });
         for (String id : modules.ids()) {
             if (!config.isModuleEnabled(id)) {
                 getLogger().info("Module '" + id + "' is disabled in config; module toggles are "

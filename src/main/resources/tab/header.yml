@@ -1,0 +1,15 @@
+# TAB header, rendered for every player on the configured interval.
+#
+# Supported syntax:
+#   <gradient:#55AAFF:#AA55FF>text</gradient>  - MiniMessage
+#   %player_name%                              - built-in placeholder
+#   %vault_balance%                            - PlaceholderAPI (plugin prefix required)
+#   <image:logo>                               - image from the image engine (stage 2);
+#                                                rendered as [image:logo] until then
+
+enabled: true
+lines:
+  - ""
+  - "<gradient:#55AAFF:#AA55FF>MOON NETWORK</gradient>"
+  - "Welcome, %player_name%"
+  - ""
