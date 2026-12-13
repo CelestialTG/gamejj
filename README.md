@@ -47,3 +47,32 @@ CI собирает каждый пуш (GitHub Actions, workflow `Build`), jar 
 | `/customtab diagnose` | `customtab.diagnose` | Диагностика |
 | `/customtab performance` | `customtab.performance` | Базовые метрики |
 | `/customtab preview` | `customtab.preview` | Предпросмотр header/footer без рассылки |
+| `/customtab image list|build <name> [width]` | `customtab.images` | Библиотека изображений и сборка глифов |
+| `/customtab pack build|status` | `customtab.pack` | Сборка и состояние ресурспака |
+| `/customtab anim list|reload` | `customtab.admin` | Анимации: список с текущим кадром, перезагрузка |
+| `/customtab preset list|apply <name>|restore [backup]` | `customtab.presets` | Готовые раскладки TAB с откатом |
+
+## Анимации
+
+Файл `plugins/CustomTAB/animations/animations.yml`. В шаблонах header/footer доступны три
+равнозначные формы: `%anim:moon%`, `%anim_moon%`, `<anim:moon>`.
+
+```yaml
+moon:
+  type: FRAMES          # FRAMES | TYPEWRITER | GRADIENT | PULSE
+  interval: 4           # тиков между кадрами: 4 = 5 кадров/с
+  frames: ["<gray>◐</gray>", "<gray>◑</gray>"]
+
+server-name:
+  type: GRADIENT
+  interval: 2
+  text: "MOON NETWORK"
+  colors: ["#55AAFF", "#AA55FF"]
+```
+
+Кадры FRAMES — это разметка, теги сохраняются. TYPEWRITER и PULSE считают текст простым и
+экранируют его. Кадры вычисляются по серверному тику и кешируются один раз на кадр, поэтому
+нагрузка не зависит от числа игроков. При загрузке в лог попадает реальная стоимость
+(«4 defined, 24 updates/s in total»), а отдельная анимация дороже 10 кадров/с помечается
+предупреждением с подсказкой поднять `interval`.
+

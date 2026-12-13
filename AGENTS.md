@@ -4,7 +4,8 @@
 > Компаньон-файлы: [docs/CUSTOMTAB-stages.md](docs/CUSTOMTAB-stages.md) (этапы) ·
 > [docs/CUSTOMTAB-decisions.md](docs/CUSTOMTAB-decisions.md) (решения) ·
 > [docs/CUSTOMTAB-feasibility.md](docs/CUSTOMTAB-feasibility.md) (ограничения) ·
-> [docs/skills/](docs/skills/) (технические конспекты).
+> [docs/skills/](docs/skills/) (технические конспекты) ·
+> [docs/CUSTOMTAB-ANTI-REPEAT.md](docs/CUSTOMTAB-ANTI-REPEAT.md) (журнал ошибок A1–A22).
 
 ## 1. Что за проект
 
@@ -15,7 +16,7 @@ BossBar, Nametags, собственный Image Engine (PNG/GIF → bitmap font 
 
 - Java-пакет: `com.customtab`. Артефакт: `CustomTAB-<version>.jar`.
 - Ветка работы: `arena/af84b59f-gamejj` (только она; не переключаться).
-- Текущий этап: **1 — Core TAB** (см. stages).
+- Текущий этап: **4 — Scoreboard/BossBar/Nametags** (3 закрыт, см. stages).
 
 ## 2. Стек и версии
 
@@ -85,6 +86,7 @@ BossBar, Nametags, собственный Image Engine (PNG/GIF → bitmap font 
 
 ### Документация
 18. Каждый этап обновляет: `docs/CUSTOMTAB-stages.md` (чекбоксы), отчёт `docs/CUSTOMTAB-report-stageN.md`,
+    аудит `docs/CUSTOMTAB-audit-stageN.md`, `docs/CUSTOMTAB-ANTI-REPEAT.md` (классы ошибок этапа),
     этот файл (если меняются правила), README при изменении команд.
 19. Задача не считается выполненной без обновлённого отчёта и чекбоксов.
 
@@ -144,7 +146,7 @@ src/test/java/com/customtab/    core/, config/, render/, tab/
 | 0 — Каркас | ✅ закрыт + быстрый аудит (без дефектов) | `docs/CUSTOMTAB-audit-quick-0-1.md` |
 | 1 — Core TAB | ✅ + аудит: 6 дефектов исправлено, CI зелёный | `docs/CUSTOMTAB-audit-stage1.md` |
 | 2 — Image & Pack | 🔄 2.1–2.7, 2.12 + аудит (8 дефектов); остались хостинг/версии/доставка | `docs/CUSTOMTAB-audit-stage2.md` |
-| 3 — Анимации/пресеты | ⏳ не начат | — |
+| 3 — Анимации/пресеты | ✅ 3.1, 3.2, 3.4–3.7 + аудит (15 дефектов); 3.3 ждёт доставки пака, 3.8 — замер | `docs/CUSTOMTAB-audit-stage3.md`, `docs/CUSTOMTAB-report-stage3.md` |
 | 4 — Scoreboard/BossBar/Nametags | ⏳ не начат | — |
 | 5 — Диагностика/профайлер/API | ⏳ не начат | — |
 | 6 — 1.0 | ⏳ не начат | — |
