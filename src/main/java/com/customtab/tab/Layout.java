@@ -80,4 +80,9 @@ public record Layout(Map<String, WorldOverride> worlds, boolean enableSorting) {
     public boolean hasWorldRules() {
         return !worlds.isEmpty();
     }
+
+    /** Short alias for {@link #enableSorting()}, used where the word order reads better. */
+    public boolean sorting() {
+        return enableSorting;
+    }
 }
