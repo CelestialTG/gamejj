@@ -125,6 +125,37 @@ public final class ImageImporter {
         return List.copyOf(frames);
     }
 
+    /**
+     * Reads width and height from the file header without decoding the image.
+     *
+     * <p>This is the guard that makes the size budget meaningful: a 6000x6000 PNG compresses into a
+     * couple of hundred kilobytes but needs well over a gigabyte of heap once decoded, so checking
+     * after {@code ImageIO.read} would be checking after the damage is done.
+     *
+     * @return {@code {width, height}}, or {@code null} when the header cannot be read (the decode
+     *         below then reports an unreadable image)
+     */
+    private static int[] readDimensions(Path file) {
+        try (javax.imageio.stream.ImageInputStream stream = ImageIO.createImageInputStream(file.toFile())) {
+            if (stream == null) {
+                return null;
+            }
+            java.util.Iterator<javax.imageio.ImageReader> readers = ImageIO.getImageReaders(stream);
+            if (!readers.hasNext()) {
+                return null;
+            }
+            javax.imageio.ImageReader reader = readers.next();
+            try {
+                reader.setInput(stream, true, true);
+                return new int[] {reader.getWidth(0), reader.getHeight(0)};
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     /** Converts any image type to ARGB, so cells keep transparency and never depend on the source. */
     private static BufferedImage toArgb(BufferedImage source) {
         BufferedImage copy = new BufferedImage(source.getWidth(), source.getHeight(),
