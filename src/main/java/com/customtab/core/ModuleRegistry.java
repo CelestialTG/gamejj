@@ -111,7 +111,10 @@ public final class ModuleRegistry {
             return ModuleHealth.disabled("not registered");
         }
         ModuleHealth recorded = health.getOrDefault(key, ModuleHealth.disabled("unknown"));
-        if (recorded.state() != ModuleHealth.State.RUNNING) {
+        if (recorded.state() == ModuleHealth.State.FAILED) {
+            return recorded; // a failed module must never look healthy again
+        }
+        if (recorded.state() == ModuleHealth.State.DISABLED) {
             return recorded;
         }
         try {

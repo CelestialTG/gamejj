@@ -25,6 +25,9 @@ public final class LineTemplate {
 
     private static final Pattern TOKEN = Pattern.compile("%([^%]*)%|<image:([A-Za-z0-9_]+)>");
     private static final Pattern VALID_PLACEHOLDER = Pattern.compile("[A-Za-z0-9_]+");
+    /** Integration prefixes that turn {@code %plugin_name%} into an external placeholder. */
+    private static final java.util.Set<String> KNOWN_PLUGIN_PREFIXES =
+            java.util.Set.of("papi", "vault", "luckperms", "miniplaceholders");
 
     private final String source;
     private final List<Part> parts;
@@ -56,7 +59,15 @@ public final class LineTemplate {
                             + source + "': use letters, digits and underscores only");
                 }
                 int underscore = raw.indexOf('_');
-                String plugin = underscore > 0 ? raw.substring(0, underscore) : null;
+                String plugin = null;
+                if (underscore > 0) {
+                    // Only treat a known integration prefix as external; otherwise the whole
+                    // identifier is a built-in name such as server_online or player_world.
+                    String candidate = raw.substring(0, underscore);
+                    if (KNOWN_PLUGIN_PREFIXES.contains(candidate)) {
+                        plugin = candidate;
+                    }
+                }
                 parts.add(new Part.Placeholder(raw, plugin));
             } else {
                 parts.add(new Part.Image(matcher.group(2)));

@@ -63,10 +63,15 @@ public final class TabModule extends AbstractModule implements Listener {
         HandlerList.unregisterAll(this);
     }
 
+    /**
+     * Health is part of the diagnostics contract, not of the hot path: keep it cheap and never
+     * resolve placeholders here (that would double the per-tick cost on busy servers).
+     */
     @Override
     protected ModuleHealth describeRunning() {
         String papi = placeholders != null && placeholders.isPresent() ? "PAPI on" : "PAPI off";
-        return ModuleHealth.running("interval=" + intervalTicks + "t, " + papi
+        String mode = engine == null ? "off" : engine.diffMode();
+        return ModuleHealth.running("interval=" + intervalTicks + "t, " + papi + ", mode=" + mode
                 + ", sent=" + (engine == null ? 0 : engine.sent())
                 + ", skipped=" + (engine == null ? 0 : engine.skipped())
                 + (tickErrors > 0 ? ", errors=" + tickErrors : ""));

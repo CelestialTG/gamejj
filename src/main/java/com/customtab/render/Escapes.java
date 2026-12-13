@@ -1,14 +1,10 @@
 package com.customtab.render;
 
 /**
- * Escaping helpers for the boundary between configuration text and player-provided values.
+ * Escaping helper for the boundary between configuration text and player-provided values.
  *
- * <p>Two different escapes are needed:
- * <ul>
- *   <li>{@link #escapeMarkup} - for resolved <em>values</em>: keeps player text from being
- *       interpreted as MiniMessage tags;</li>
- *   <li>{@link #escapeLiteral} - for literal text that must be shown exactly as written.</li>
- * </ul>
+ * <p>Resolved values (player names, world names, PAPI output) are escaped before they are spliced
+ * into the markup, so player text can never be interpreted as MiniMessage tags.
  */
 public final class Escapes {
 

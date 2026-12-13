@@ -67,6 +67,18 @@ class ModuleRegistryTest {
     }
 
     @Test
+    void failedModuleStaysFailedInHealthSnapshot() {
+        ModuleRegistry registry = new ModuleRegistry(logger);
+        // The fake reports running() from its own health(), but the registry must keep FAILED.
+        registry.register(new FakeModule("broken", new ArrayList<>(), true, false));
+
+        registry.enableAll(id -> true);
+
+        assertEquals(ModuleHealth.State.FAILED, registry.healthOf("broken").state());
+        assertTrue(registry.healthSnapshot().get("broken").state() == ModuleHealth.State.FAILED);
+    }
+
+    @Test
     void failingDisableIsLoggedAndDoesNotThrow() {
         List<String> calls = new ArrayList<>();
         ModuleRegistry registry = new ModuleRegistry(logger);

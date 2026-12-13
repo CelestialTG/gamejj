@@ -18,6 +18,7 @@ import com.customtab.render.PlaceholderResolver;
 import com.customtab.render.TemplateRenderer;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 
 /**
  * Renders and sends the TAB header/footer with change detection.
@@ -62,6 +63,11 @@ public final class HeaderFooterEngine {
         }
     }
 
+    /** Cheap identity of the rendered output: JSON of the parsed component. */
+    private String diffKey(String markup) {
+        return GsonComponentSerializer.gson().serialize(MiniMessages.parse(markup));
+    }
+
     /** Updates one player. Main thread. */
     public void update(Player player, int serverOnline) {
         UUID id = player.getUniqueId();
@@ -69,20 +75,23 @@ public final class HeaderFooterEngine {
                 TabContext.forPlayer(player, serverOnline),
                 placeholders.resolverFor(player)));
 
+        // Values are resolved once per player per tick and reused by both sections.
         if (config.header().enabled() && !config.header().lines().isEmpty()) {
-            String header = render(config.header().lines(), context);
-            if (!header.equals(lastHeader.get(id))) {
-                lastHeader.put(id, header);
-                send(player, header, true);
+            String markup = render(config.header().lines(), context);
+            String key = diffKey(markup);
+            if (!key.equals(lastHeader.get(id))) {
+                lastHeader.put(id, key);
+                send(player, markup, true);
             } else {
                 skipped++;
             }
         }
         if (config.footer().enabled() && !config.footer().lines().isEmpty()) {
-            String footer = render(config.footer().lines(), context);
-            if (!footer.equals(lastFooter.get(id))) {
-                lastFooter.put(id, footer);
-                send(player, footer, false);
+            String markup = render(config.footer().lines(), context);
+            String key = diffKey(markup);
+            if (!key.equals(lastFooter.get(id))) {
+                lastFooter.put(id, key);
+                send(player, markup, false);
             } else {
                 skipped++;
             }
@@ -150,6 +159,11 @@ public final class HeaderFooterEngine {
     public void forget(UUID id) {
         lastHeader.remove(id);
         lastFooter.remove(id);
+    }
+
+    /** What the change detection compares: serialized component JSON. */
+    public String diffMode() {
+        return "component-json";
     }
 
     public long sent() {

@@ -38,6 +38,24 @@ class LineTemplateTest {
     }
 
     @Test
+    void builtInNamesHaveNoPluginPrefix() {
+        LineTemplate line = LineTemplate.compile("%server_online% %player_world% %player_name%");
+
+        org.junit.jupiter.api.Assertions.assertTrue(line.parts().stream()
+                .filter(Part.Placeholder.class::isInstance)
+                .map(Part.Placeholder.class::cast)
+                .allMatch(p -> p.plugin() == null), "built-ins must stay built-in");
+    }
+
+    @Test
+    void knownPluginPrefixIsExternal() {
+        LineTemplate line = LineTemplate.compile("%papi_balance% %vault_money%");
+
+        assertEquals("papi", ((Part.Placeholder) line.parts().get(0)).plugin());
+        assertEquals("vault", ((Part.Placeholder) line.parts().get(1)).plugin());
+    }
+
+    @Test
     void blankLineIsBlank() {
         assertTrueBlank(LineTemplate.compile(""));
         assertTrueBlank(LineTemplate.compile("   "));
