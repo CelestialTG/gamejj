@@ -23,8 +23,9 @@ class PackJsonTest {
         String json = PackJson.bitmapProvider("customtab:font/logo.png", 0, 16,
                 List.of(List.of(0xE000, 0xE001)));
 
-        // PUA characters must be \u-escaped so the file survives any encoding.
-        assertTrue(json.contains("\\ue000"), json);
+        // PUA characters must be unicode-escaped so the file survives any encoding.
+        String escaped = "\\u" + "e000";
+        assertTrue(json.contains(escaped), json);
         assertTrue(json.contains("\"height\": 16"), json);
         assertTrue(json.contains("\"type\": \"bitmap\""), json);
     }
