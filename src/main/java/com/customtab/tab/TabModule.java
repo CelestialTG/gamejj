@@ -37,6 +37,8 @@ public final class TabModule extends AbstractModule implements Listener {
     private final AtomicBoolean tickErrorLogged = new AtomicBoolean(false);
 
     private int intervalTicks;
+    /** Root-config value; the TAB config service cannot know it, so the plugin passes it in. */
+    private long placeholderCacheMillis;
     private final java.util.concurrent.atomic.AtomicLong tickErrors =
             new java.util.concurrent.atomic.AtomicLong();
     private HeaderFooterEngine engine;
@@ -46,12 +48,13 @@ public final class TabModule extends AbstractModule implements Listener {
             () -> (raw, plugin_) -> "%" + raw + "%";
 
     public TabModule(JavaPlugin plugin, TabConfigService configService, UpdateBus bus,
-                     int initialIntervalTicks) {
+                     int initialIntervalTicks, long initialPlaceholderCacheMillis) {
         super(ID, "TAB Engine", Objects.requireNonNull(plugin, "plugin").getLogger());
         this.plugin = plugin;
         this.configService = Objects.requireNonNull(configService, "configService");
         this.bus = Objects.requireNonNull(bus, "bus");
         this.intervalTicks = Math.max(1, initialIntervalTicks);
+        this.placeholderCacheMillis = Math.max(0, initialPlaceholderCacheMillis);
     }
 
     /** Animation module injects its resolver here; absent means literal placeholder text. */
@@ -72,8 +75,7 @@ public final class TabModule extends AbstractModule implements Listener {
 
     @Override
     protected void onEnable() {
-        placeholders = PlaceholderApiHook.create(plugin.getLogger(),
-                configService.current().update().placeholderCacheMillis());
+        placeholders = PlaceholderApiHook.create(plugin.getLogger(), placeholderCacheMillis);
         engine = new HeaderFooterEngine(placeholders, plugin.getLogger());
         engine.glyphSource(glyphSource);
         engine.animationResolver(animationResolver);
@@ -109,15 +111,24 @@ public final class TabModule extends AbstractModule implements Listener {
         if (engine != null) {
             engine.apply(configService.current(), configService.layout());
         }
-        // The PAPI cache length is a reloadable number: rebuilding the hook is cheap (one reflective
-        // lookup) and the old cache simply goes away with it.
-        long ttl = configService.current().update().placeholderCacheMillis();
-        if (placeholders == null || placeholders.cached() != (ttl > 0)) {
-            placeholders = PlaceholderApiHook.create(plugin.getLogger(), ttl);
-            if (engine != null) {
-                engine.placeholders(placeholders);
-            }
+    }
+
+    /**
+     * Applies the reloadable PlaceholderAPI cache length.
+     *
+     * <p>Rebuilding the hook is cheap (one reflective lookup) and the old cache goes away with it,
+     * which is exactly what an admin wants after lowering the TTL.
+     */
+    public void applyPlaceholderCache(long ttlMillis) {
+        if (ttlMillis == placeholderCacheMillis) {
+            return;
         }
+        placeholderCacheMillis = Math.max(0, ttlMillis);
+        placeholders = PlaceholderApiHook.create(plugin.getLogger(), placeholderCacheMillis);
+        if (engine != null) {
+            engine.placeholders(placeholders);
+        }
+        logger().info("PlaceholderAPI cache set to " + placeholderCacheMillis + " ms");
     }
 
     /** Called by the plugin after a root configuration reload. Safe to call before enable. */

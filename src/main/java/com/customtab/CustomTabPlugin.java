@@ -41,7 +41,9 @@ public final class CustomTabPlugin extends JavaPlugin {
         updateBus = new UpdateBus(line -> getLogger().warning("Update job failed: " + line));
 
         modules = new ModuleRegistry(getLogger());
-        modules.register(new TabModule(this, tabConfigService, updateBus, configService.current().update().intervalTicks()));
+        modules.register(new TabModule(this, tabConfigService, updateBus,
+                configService.current().update().intervalTicks(),
+                configService.current().update().placeholderCacheMillis()));
         modules.register(new AnimationModule(this));
         modules.register(new PackModule(this, configService.current().resourcePack().assets().toBudget(), configService::current));
         modules.register(new PresetModule(this));
@@ -116,6 +118,7 @@ public final class CustomTabPlugin extends JavaPlugin {
                 .map(TabModule.class::cast)
                 .ifPresent(tab -> {
                     tab.applyInterval(config.update().intervalTicks());
+                    tab.applyPlaceholderCache(config.update().placeholderCacheMillis());
                     tab.applyConfig();
                 });
         for (String id : modules.ids()) {
