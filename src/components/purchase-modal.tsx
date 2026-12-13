@@ -60,7 +60,7 @@ export function PurchaseModal({ item, onClose }: { item: PurchaseItem | null; on
         <span className="dialog-kicker"><span className="status-dot" /> Покупка через администратора</span>
         <h2 id="purchase-title">{item.name}</h2>
         <p className="dialog-price">{item.price} <span>₽</span></p>
-        <p className="dialog-copy">Оставь игровой ник — подготовим сообщение для Telegram. Оплата согласовывается вручную, сайт не принимает платежи.</p>
+        <p className="dialog-copy">Укажи игровой ник. Заявка откроется в Telegram для согласования.</p>
         <form onSubmit={submit} noValidate>
           <label htmlFor="player-name">Игровой ник</label>
           <input ref={inputRef} id="player-name" name="nickname" autoComplete="off" value={nickname} onChange={(event) => { setNickname(event.target.value); setError(""); }} placeholder="Например, Alex_42" maxLength={16} aria-invalid={Boolean(error)} aria-describedby={error ? "nickname-error" : "nickname-hint"} />

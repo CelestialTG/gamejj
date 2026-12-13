@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Image from "next/image";
-import { Check, Pickaxe, Sparkles } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { privileges, type Privilege } from "@/config/donate";
 import { PurchaseModal, type PurchaseItem } from "@/components/purchase-modal";
 
@@ -13,11 +13,11 @@ export function StoreSection() {
 
   return <section className="section donate-section" id="donate" aria-labelledby="donate-title">
     <div className="container">
-      <div className="section-heading donate-heading"><div><span className="eyebrow">Ранги сервера</span><h2 id="donate-title">Привилегии<br /><span className="text-violet">MoonEclips</span></h2></div><p>Каждый следующий ранг включает возможности предыдущих. Переключи список, чтобы увидеть только добавленные или все преимущества сразу.</p></div>
-      <div className="store-toolbar"><span className="store-note"><Pickaxe size={15} /> Данные и цены предоставлены администрацией</span><div className="feature-switch" role="group" aria-label="Отображение возможностей"><button type="button" aria-pressed={!showAll} className={!showAll ? "selected" : ""} onClick={() => setShowAll(false)}>Только новые</button><button type="button" aria-pressed={showAll} className={showAll ? "selected" : ""} onClick={() => setShowAll(true)}>Все с предыдущими</button></div></div>
+      <div className="section-heading donate-heading"><div><span className="eyebrow">Ранги сервера</span><h2 id="donate-title">Привилегии<br /><span className="text-violet">MoonEclips</span></h2></div><p>Каждый следующий ранг включает предыдущие. Сравни новые или все возможности.</p></div>
+      <div className="store-toolbar"><div className="feature-switch" role="group" aria-label="Отображение возможностей"><button type="button" aria-pressed={!showAll} className={!showAll ? "selected" : ""} onClick={() => setShowAll(false)}>Только новые</button><button type="button" aria-pressed={showAll} className={showAll ? "selected" : ""} onClick={() => setShowAll(true)}>Все возможности</button></div></div>
       <div className="rank-grid">{privileges.map((rank) => <RankCard key={rank.id} rank={rank} showAll={showAll} onBuy={() => setSelected({ name: `привилегию ${rank.name}`, price: rank.price })} />)}</div>
       <RankComparison />
-      <div className="purchase-hint"><span className="hint-spark"><Sparkles size={17} /></span><p>Покупка согласуется вручную с администратором в Telegram. Сайт не принимает оплату. <a href="#how-to-buy">Как это работает</a></p></div>
+      <div className="purchase-hint"><span className="hint-spark"><Sparkles size={17} /></span><p>Заявка оформляется в Telegram. <a href="#how-to-buy">Как купить</a></p></div>
     </div>
     <PurchaseModal item={selected} onClose={close} />
   </section>;
@@ -45,7 +45,6 @@ function RankComparison() {
         </tbody>
       </table>
     </div>
-    <p>Следующие ранги включают возможности предыдущих; полный перечень доступен в карточках выше.</p>
   </details>;
 }
 

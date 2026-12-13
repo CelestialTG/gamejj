@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, CalendarDays, Check, CircleHelp, Clock3, Code2, Gamepad2, ExternalLink, MessageCircle, Radio, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowDown, ArrowUpRight, CalendarDays, Check, CircleHelp, Clock3, Code2, Gamepad2, ExternalLink, MessageCircle, Radio, ShieldCheck, Users } from "lucide-react";
 import Image from "next/image";
 import { site } from "@/config/site";
 import { socials, newsPosts, tiktokVideos } from "@/config/social";
@@ -23,11 +23,11 @@ export function HeroSection() {
 export function AboutSection() {
   return <section className="section about-section" id="about" aria-labelledby="about-title">
     <div className="container about-layout">
-      <div className="about-intro"><h2 id="about-title">Ночь — это<br />только <span className="text-violet">начало.</span></h2><p>MoonEclips — Minecraft-мир, который ждёт именно твою историю. Подключайся с Java Edition и отправляйся навстречу своему приключению.</p><a className="text-link" href="#join">Начать играть <ArrowUpRight size={15} /></a></div>
+      <div className="about-intro"><h2 id="about-title">Ночь — это<br />только <span className="text-violet">начало.</span></h2><p>Сервер Minecraft Java Edition. Подключайся по адресу {site.ip} и играй.</p><a className="text-link" href="#join">Начать играть <ArrowUpRight size={15} /></a></div>
       <div className="about-specs" aria-label="Информация о сервере">
-        <div className="spec-row"><span className="spec-icon"><Gamepad2 size={19} /></span><div><small>Издание</small><strong>{site.edition}</strong></div><span className="spec-detail">Java</span></div>
-        <div className="spec-row"><span className="spec-icon"><Code2 size={19} /></span><div><small>Версии</small><strong>{site.versions}</strong></div><span className="spec-detail">Указано</span></div>
-        <div className="spec-row"><span className="spec-icon"><Clock3 size={19} /></span><div><small>Режим работы</small><strong>{site.uptime}</strong></div><span className="spec-detail">По данным администрации</span></div>
+        <div className="spec-row"><span className="spec-icon"><Gamepad2 size={19} /></span><div><small>Издание</small><strong>{site.edition}</strong></div></div>
+        <div className="spec-row"><span className="spec-icon"><Code2 size={19} /></span><div><small>Версии</small><strong>{site.versions}</strong></div></div>
+        <div className="spec-row"><span className="spec-icon"><Clock3 size={19} /></span><div><small>Режим работы</small><strong>{site.uptime}</strong></div></div>
         <div className="spec-row"><span className="spec-icon"><ShieldCheck size={19} /></span><div><small>Создатель и поддержка</small><strong>{site.creator}</strong></div><a className="spec-detail spec-contact" href={socials.admin.href} target="_blank" rel="noreferrer">Связаться <ArrowUpRight size={12} /></a></div>
         <div className="spec-address"><span>Подключение</span><code>{site.ip}</code><CopyIpButton compact /></div>
       </div>
@@ -58,17 +58,17 @@ export function JoinSection() {
 export function NewsSection() {
   return <section className="section news-section" id="news" aria-labelledby="news-title">
     <div className="container">
-      <div className="section-heading news-heading"><div><span className="eyebrow">Канал MoonEclips</span><h2 id="news-title">С луны — <span className="text-violet">в ленту.</span></h2></div><a className="text-link" href={socials.channel.href} target="_blank" rel="noreferrer">Открыть канал <ArrowUpRight size={15} /></a></div>
-      {newsPosts.length ? <div className="news-grid">{newsPosts.map((post, i) => <article className="news-card" key={`${post.url}-${i}`}>{post.image && <Image src={post.image} alt="" width={800} height={450} loading="lazy" unoptimized />}<div className="news-card-body">{post.date && <span className="news-date"><CalendarDays size={13} />{post.date}</span>}<h3>{post.title ?? "Публикация MoonEclips"}</h3><p>{post.text}</p><a href={post.url} target="_blank" rel="noreferrer">Читать в Telegram <ArrowUpRight size={14} /></a></div></article>)}</div> : <div className="news-empty"><div className="empty-orbit"><Radio size={24} /></div><div><h3>Новых публикаций здесь пока нет.</h3><p>Мы не показываем вымышленные новости. Последние сообщения — в официальном Telegram-канале.</p></div><a className="button button-outline" href={socials.channel.href} target="_blank" rel="noreferrer">Перейти в канал <ArrowUpRight size={15} /></a></div>}
-      <a className="telegram-banner" href={socials.channel.href} target="_blank" rel="noreferrer"><span className="telegram-banner-icon"><MessageCircle size={21} /></span><span><strong>MoonEclips в Telegram</strong><small>Новости и сообщения администрации</small></span><ArrowUpRight className="banner-arrow" size={18} /></a>
+      <div className="section-heading news-heading"><div><span className="eyebrow">Сообщество</span><h2 id="news-title">Новости</h2></div><a className="text-link" href={socials.channel.href} target="_blank" rel="noreferrer">Telegram <ArrowUpRight size={15} /></a></div>
+      {newsPosts.length ? <div className="news-grid">{newsPosts.map((post, i) => <article className="news-card" key={`${post.url}-${i}`}>{post.image && <Image src={post.image} alt="" width={800} height={450} loading="lazy" unoptimized />}<div className="news-card-body">{post.date && <span className="news-date"><CalendarDays size={13} />{post.date}</span>}<h3>{post.title ?? "Публикация MoonEclips"}</h3><p>{post.text}</p><a href={post.url} target="_blank" rel="noreferrer">Читать <ArrowUpRight size={14} /></a></div></article>)}</div> : <div className="news-empty"><div className="empty-orbit"><Radio size={24} /></div><div><h3>Публикаций пока нет</h3><p>Следи за новостями в Telegram.</p></div></div>}
     </div>
   </section>;
 }
 
 export function MomentsSection() {
+  if (!tiktokVideos.length) return null;
   return <section className="section moments-section" aria-labelledby="moments-title">
-    <div className="container moments-layout"><div><span className="eyebrow">Короткие видео</span><h2 id="moments-title">MOONECLIPS<br /><span className="text-ice">MOMENTS</span></h2><p>Показываем ролики только после того, как администрация предоставит официальные ссылки.</p></div>
-      {tiktokVideos.length ? <div className="moments-grid">{tiktokVideos.map((video) => <a className="moment-video" key={video.id} href={video.url} target="_blank" rel="noreferrer"><iframe src={`https://www.tiktok.com/player/v1/${encodeURIComponent(video.id)}?music_info=0&description=0`} title={video.title} loading="lazy" allow="fullscreen" /><span>{video.title} <ExternalLink size={14} /></span></a>)}</div> : <div className="moments-empty"><Sparkles size={22} /><strong>Официальные видео не подключены</strong><p>Профиль и ролики TikTok пока не предоставлены. Здесь будут только проверенные администрацией ссылки.</p></div>}
+    <div className="container moments-layout"><div><span className="eyebrow">TikTok</span><h2 id="moments-title">MOONECLIPS<br /><span className="text-ice">MOMENTS</span></h2></div>
+      <div className="moments-grid">{tiktokVideos.map((video) => <a className="moment-video" key={video.id} href={video.url} target="_blank" rel="noreferrer"><iframe src={`https://www.tiktok.com/player/v1/${encodeURIComponent(video.id)}?music_info=0&description=0`} title={video.title} loading="lazy" allow="fullscreen" /><span>{video.title} <ExternalLink size={14} /></span></a>)}</div>
     </div>
   </section>;
 }
@@ -81,21 +81,20 @@ const communityItems = [
 
 export function CommunitySection() {
   return <section className="section community-section" id="community" aria-labelledby="community-title">
-    <div className="container"><div className="section-heading community-heading"><div><span className="eyebrow">На связи</span><h2 id="community-title">Найди своё <span className="text-violet">место.</span></h2></div><p>Три официальные точки связи — выбирай, что тебе ближе.</p></div>
+    <div className="container"><div className="section-heading community-heading"><div><span className="eyebrow">На связи</span><h2 id="community-title">Найди своё <span className="text-violet">место.</span></h2></div><p>Новости, общение и помощь — в Telegram.</p></div>
       <div className="community-list">{communityItems.map(({ label, detail, href, icon: Icon }) => <a className="community-row" href={href} key={label} target="_blank" rel="noreferrer"><span className="community-icon"><Icon size={20} /></span><span className="community-title"><strong>{label}</strong><small>{detail}</small></span><span className="community-domain">t.me</span><span className="community-arrow"><ArrowUpRight size={18} /></span></a>)}</div>
     </div>
   </section>;
 }
 
 const questions = [
-  ["Как подключиться к MoonEclips?", "Запусти Minecraft Java Edition, открой «Сетевая игра», добавь сервер и укажи адрес mooneclips.millida.host."],
-  ["Какой IP сервера?", `Основной адрес сервера: ${site.ip}. Старый адрес не используйте как подтверждённый альтернативный IP.`],
-  ["Какие версии поддерживаются?", `По информации администрации, поддерживаются версии ${site.versions}.`],
-  ["Как приобрести привилегию?", "Выбери привилегию или кейс, укажи игровой ник — сайт откроет подготовленное сообщение администратору в Telegram. Покупки согласовываются вручную."],
-  ["Как работает магазин?", "Автоматической оплаты на сайте нет. Свяжись с @Rustdsme в Telegram и согласуй покупку и оплату. Для оплаты указан Т-Банк: +7 978 468-55-26."],
-  ["Как связаться с администрацией?", "Напиши создателю и технической поддержке @Rustdsme в Telegram."],
-  ["Где следить за новостями?", "Официальный канал MoonEclips: t.me/moonEclipsr. Новостная лента сайта будет наполняться только опубликованными материалами."],
-  ["Что делать, если сервер не отображается онлайн?", "Проверь адрес и поддерживаемую версию игры, затем обнови статус мониторинга. Если мониторинг сообщает «Нет данных», это означает сбой проверки, а не подтверждённое отключение сервера. По вопросам подключения напиши администратору."],
+  ["Как подключиться к MoonEclips?", "Запусти Minecraft Java Edition, открой «Сетевая игра» и добавь сервер."],
+  ["Какой IP сервера?", `Подключайся по адресу ${site.ip}.`],
+  ["Какие версии поддерживаются?", `Minecraft Java Edition ${site.versions}.`],
+  ["Как купить привилегию или кейс?", "Выбери товар, укажи игровой ник и отправь заявку в Telegram."],
+  ["Как связаться с администрацией?", "Напиши @Rustdsme в Telegram."],
+  ["Где следить за новостями?", "В Telegram-канале MoonEclips."],
+  ["Что делать, если не удаётся подключиться?", "Проверь IP и версию игры. Если проблема останется, напиши @Rustdsme."],
 ];
 
 export function FaqSection() {
@@ -103,7 +102,7 @@ export function FaqSection() {
 }
 
 export function HowToBuySection() {
-  return <section className="how-to-buy" id="how-to-buy" aria-labelledby="how-to-buy-title"><div className="container buy-process"><div className="buy-process-icon"><CircleHelp size={23} /></div><div className="buy-process-copy"><span className="eyebrow">Согласование вручную</span><h2 id="how-to-buy-title">Как купить</h2><p>Выбери товар и укажи игровой ник. Мы откроем Telegram с готовым сообщением администратору. Все покупки согласуются вручную; сайт не принимает оплату.</p></div><div className="buy-process-steps"><span><b>01</b> Выбери товар</span><span><b>02</b> Укажи ник</span><span><b>03</b> Согласуй в Telegram</span><small>Т-Банк · {site.payment}</small></div></div></section>;
+  return <section className="how-to-buy" id="how-to-buy" aria-labelledby="how-to-buy-title"><div className="container buy-process"><div className="buy-process-icon"><CircleHelp size={23} /></div><div className="buy-process-copy"><h2 id="how-to-buy-title">Как купить</h2><p>Заявка откроется в Telegram. Оплата — после согласования с администратором.</p></div><div className="buy-process-steps"><span><b>01</b> Выбери товар</span><span><b>02</b> Укажи ник</span><span><b>03</b> Согласуй в Telegram</span><small>Т-Банк · {site.payment}</small></div></div></section>;
 }
 
 export function SiteFooter() {
