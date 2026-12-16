@@ -25,10 +25,20 @@
   <main id="hello">hello</main>
   <div id="timer" hidden></div>
   <div class="noise" aria-hidden="true"></div>
+  <script src="progress.js"></script>
   <script>
+    const savedPage = gameProgress.page();
+    if (savedPage !== 'index.html') {
+      location.replace(savedPage);
+    } else {
+    gameProgress.visit('index.html');
     const hello = document.getElementById('hello');
     const timer = document.getElementById('timer');
-    const deadline = Date.now() + 30000;
+    let deadline = Number(gameProgress.get('introDeadline', 0));
+    if (!Number.isFinite(deadline) || deadline <= 0 || deadline > Date.now() + 30000) {
+      deadline = Date.now() + 30000;
+      gameProgress.set('introDeadline', deadline);
+    }
     function updateTimer() {
       const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       timer.textContent = '00:' + String(remaining).padStart(2, '0');
@@ -41,6 +51,7 @@
     });
     updateTimer();
     setInterval(updateTimer, 250);
+    }
   </script>
 </body>
 </html>

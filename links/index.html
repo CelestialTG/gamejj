@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>...</title><link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+  <section id="puzzle-view">
+  <header>... <span id="number"></span></header>
+  <p id="question"></p>
+  <p><a id="open-archive" href="archive.html">[ open archive → ]</a></p>
+  <details id="history" hidden><summary>Previous answers</summary><p id="history-text"></p></details>
+  <form id="form"><input id="answer" aria-label="Answer" autocomplete="off" required><button type="submit">OK</button></form>
+  <p id="result" role="status"></p>
+  <p id="update-countdown" hidden><span>Second update in:</span> <time id="countdown"></time></p>
+  <footer><small>...</small></footer>
+  </section>
+  <section id="archive-view" hidden>
+    <header id="archive-title">... / ARCHIVE</header>
+    <div id="archive-content"></div>
+    <footer><a href="index.html" id="back-to-puzzle">← back to puzzle</a></footer>
+  </section>
+</main>
+<script src="../progress.js"></script>
+<script>
+gameProgress.visit('links/index.html');
+const stages = [
+  { prompt: 'Four records. One night. Order them by their recorded time, earliest first. Read their marks in that order.', answer: 'ECHO' },
+  { prompt: 'Start at the record whose mark is the first letter of your previous answer. Follow its RED link, then BLUE, then RED. Enter the seal of the record you reach.', answer: 'VEIL' },
+  { prompt: 'The record reached in the last task contains an encoded transmission. Use its seal as the repeating key. A = 0, B = 1 … Z = 25; subtract the key letters to decrypt.', answer: 'ORBIT' },
+  { prompt: 'Five tagged fragments are scattered across the records. Order them according to the letters of your previous answer. Read their values in that order.', answer: 'NORTH' },
+  { prompt: 'The archive contains a manifest. Each pair is (answer number, letter position). Numbering starts at 1. Follow its sequence.', answer: 'IRON' }
+];
+const puzzleView = document.getElementById('puzzle-view');
+const archiveView = document.getElementById('archive-view');
+const archiveTitle = document.getElementById('archive-title');
+const archiveContent = document.getElementById('archive-content');
+const records = {
+  ash: { time: '00:12', mark: 'E', seal: 'MOTH', fragment: 'O = N · T = H', red: 'coal', blue: 'bone' },
+  bone: { time: '00:36', mark: 'C', seal: 'GLASS', fragment: 'R = O', red: 'dust', blue: 'ash' },
+  coal: { time: '01:08', mark: 'H', seal: 'EMBER', fragment: 'B = R', red: 'ash', blue: 'bone' },
+  dust: { time: '01:41', mark: 'O', seal: 'VEIL', fragment: 'I = T', red: 'coal', blue: 'ash', transmission: 'JVJTO' }
+};
+function showDocument(name) {
+  puzzleView.hidden = true;
+  archiveView.hidden = false;
+  archiveTitle.textContent = '... / ' + name.toUpperCase();
+  if (name === 'archive') {
+    archiveContent.innerHTML = '<p>Four records from the same night. Times refer to the same clock.</p><ul><li><a href="ash.html" data-doc="ash">ASH</a></li><li><a href="bone.html" data-doc="bone">BONE</a></li><li><a href="coal.html" data-doc="coal">COAL</a></li><li><a href="dust.html" data-doc="dust">DUST</a></li></ul><p><a href="manifest.html" data-doc="manifest">Manifest</a></p>';
+  } else if (name === 'manifest') {
+    archiveContent.innerHTML = '<p>(2, 3) &nbsp; (3, 2) &nbsp; (1, 4) &nbsp; (4, 1)</p><p><a href="archive.html" data-doc="archive">← archive</a></p>';
+  } else {
+    const r = records[name];
+    if (!r) return;
+    archiveContent.innerHTML = `<p>Time: ${r.time}<br>Mark: ${r.mark}<br>Seal: ${r.seal}</p><p>Fragment: ${r.fragment}</p>${r.transmission ? `<p>Transmission: <code>${r.transmission}</code></p>` : ''}<p><a href="${r.red}.html" data-doc="${r.red}">RED →</a>　 <a href="${r.blue}.html" data-doc="${r.blue}">BLUE →</a></p><p><a href="archive.html" data-doc="archive">← archive</a></p>`;
+  }
+  window.scrollTo(0, 0);
+}
+document.getElementById('open-archive').addEventListener('click', event => {
+  event.preventDefault();
+  showDocument('archive');
+});
+archiveContent.addEventListener('click', event => {
+  const link = event.target.closest('a[data-doc]');
+  if (!link) return;
+  event.preventDefault();
+  showDocument(link.dataset.doc);
+});
+document.getElementById('back-to-puzzle').addEventListener('click', event => {
+  event.preventDefault();
+  archiveView.hidden = true;
+  puzzleView.hidden = false;
+});
+const number = document.getElementById('number');
+const question = document.getElementById('question');
+const form = document.getElementById('form');
+const input = document.getElementById('answer');
+const result = document.getElementById('result');
+const countdownBlock = document.getElementById('update-countdown');
+const countdown = document.getElementById('countdown');
+const updateTime = Date.parse('2026-12-19T13:11:13Z');
+function updateCountdown() {
+  const seconds = Math.max(0, Math.ceil((updateTime - Date.now()) / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+  countdown.textContent = [hours, minutes, remainder].map(n => String(n).padStart(2, '0')).join(':');
+}
+updateCountdown();
+setInterval(updateCountdown, 1000);
+const history = document.getElementById('history');
+const historyText = document.getElementById('history-text');
+const storedStage = Number(gameProgress.get('linksStage', 0));
+let stage = Number.isInteger(storedStage) && storedStage >= 0 && storedStage <= stages.length ? storedStage : 0;
+function render() {
+  const complete = stage === stages.length;
+  number.textContent = complete ? '5 / 5' : `${stage + 1} / ${stages.length}`;
+  question.textContent = complete ? 'Coming soon...' : stages[stage].prompt;
+  countdownBlock.hidden = !complete;
+  form.hidden = complete;
+  history.hidden = stage === 0;
+  historyText.textContent = stages.slice(0, stage).map((item, i) => `${i + 1}: ${item.answer}`).join(' / ');
+  result.textContent = complete ? 'Access granted' : '';
+  input.value = '';
+}
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (input.value.trim().toUpperCase() !== stages[stage].answer) { result.textContent = 'Incorrect code'; return; }
+  stage++;
+  gameProgress.set('linksStage', stage);
+  render();
+  if (stage < stages.length) input.focus();
+});
+render();
+</script>
+</body></html>

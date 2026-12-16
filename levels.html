@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>...</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; background: #000; color: #fff; }
+    body::before { content: ""; position: fixed; inset: 0; border: 1px solid red; pointer-events: none; }
+    main { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .window { width: min(440px, 100%); border: 1px solid white; }
+    header { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid white; }
+    .content { padding: 20px; }
+    #face { margin: 0 0 22px; font: 14px/1.1 monospace; white-space: pre; overflow: auto; }
+    #question { line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    form { display: flex; gap: 6px; margin-top: 22px; }
+    input, button { color: white; background: black; border: 1px solid white; border-radius: 0; padding: 9px; font: inherit; }
+    input { min-width: 0; width: 100%; }
+    button { cursor: pointer; }
+    button:hover { color: black; background: white; }
+    :focus-visible { outline: 2px solid white; outline-offset: 3px; }
+    #result { min-height: 1.2em; margin: 14px 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="window" aria-labelledby="number">
+      <header><span>...</span><span id="number"></span></header>
+      <div class="content">
+        <pre id="face" aria-label="Troll face">
+   .--------.
+  /  _    _  \
+ |  / \__/ \  |
+ |  \_o  o_/  |
+ |   ______   |
+  \ /\/\/\/\ /
+   '--------'</pre>
+        <p id="question"></p>
+        <details id="history" hidden><summary>Previous answers</summary><p id="history-text"></p></details>
+        <form id="answer-form">
+          <input id="answer" aria-label="Answer" placeholder="..." autocomplete="off" required>
+          <button type="submit">OK</button>
+        </form>
+        <p id="result" role="status"></p>
+        <p id="continuation" hidden><a href="links/index.html" style="color: white">→</a></p>
+      </div>
+    </section>
+  </main>
+  <script src="progress.js"></script>
+  <script>
+    gameProgress.visit('levels.html');
+    const levels = [
+      {
+        question: 'I moved every letter one step forward. Enter what I was before:\n\nXSPOH\n\nYes, the answer might look wrong.',
+        answer: 'WRONG'
+      },
+      {
+        question: 'IZFEUN\n\nDecrypt with Vigenère. The key is your previous answer. A = 0, B = 1 … Z = 25. Subtract each key letter, repeating the key as needed.',
+        answer: 'MIRROR'
+      },
+      {
+        question: 'IOVNKX\n\nEach letter was shifted forward by the number of letters in your previous answer. Undo the shift; wrap around after Z.',
+        answer: 'CIPHER'
+      },
+      {
+        question: '01 0C 11 0B 0A 1C\n\nThese are hexadecimal bytes. XOR each byte with the ASCII byte of the corresponding letter of your previous answer. Convert the results from ASCII to letters.',
+        answer: 'BEACON'
+      },
+      {
+        question: '10 10 / 8 9 / 10 8 / 7 11 / 7 7 / 7 10\n\nSubtract the length of your previous answer from each number. Each pair gives row, then column, in this 5×5 square (I and J share a cell):\n\nA B C D E\nF G H I K\nL M N O P\nQ R S T U\nV W X Y Z',
+        answer: 'THREAD'
+      },
+      {
+        question: 'ETNLAP\n\nWrite your previous answer above six empty cells. Sort those key letters alphabetically, and fill the cells in that order using the given letters from left to right. Read the filled cells in their original order.',
+        answer: 'PLANET'
+      },
+      {
+        question: 'DCBVX\n\nVigenère again, but now use your previous answer as the key. A = 0 … Z = 25; subtract key values to decrypt.',
+        answer: 'ORBIT'
+      },
+      {
+        question: 'XHXT XRXO XN\n\nIgnore the spaces. Count the vowels in your previous answer. Starting at position 1, take letters at multiples of that count, then reverse what you get.',
+        answer: 'NORTH'
+      },
+      {
+        question: '94 84 87 80 89 95\n\nUsing A = 1 … Z = 26, add the letter values of your previous answer. Subtract that sum from each number, then convert the results back to letters.',
+        answer: 'SILENT'
+      },
+      {
+        question: '(5,1) (3,4) (1,2) (4,2) (9,1) (8,5) (7,1) (6,2) (5,6)\n\nEach pair means (level, letter position). Use your previous answers; positions start at 1.',
+        answer: 'THRESHOLD'
+      }
+    ];
+    const number = document.getElementById('number');
+    const question = document.getElementById('question');
+    const face = document.getElementById('face');
+    const form = document.getElementById('answer-form');
+    const input = document.getElementById('answer');
+    const result = document.getElementById('result');
+    const history = document.getElementById('history');
+    const historyText = document.getElementById('history-text');
+    const storedLevel = Number(gameProgress.get('levelsStage', 0));
+    let level = Number.isInteger(storedLevel) && storedLevel >= 0 && storedLevel <= levels.length ? storedLevel : 0;
+    const solved = levels.slice(0, level).map(item => item.answer);
+    function render() {
+      const complete = level === levels.length;
+      number.textContent = complete ? '10 / 10' : `${level + 1} / ${levels.length}`;
+      question.textContent = complete ? '...' : levels[level].question;
+      form.hidden = complete;
+      document.getElementById('continuation').hidden = !complete;
+      face.hidden = !complete && level !== 0;
+      history.hidden = solved.length === 0;
+      historyText.textContent = solved.map((answer, i) => `${i + 1}: ${answer}`).join(' / ');
+      input.value = '';
+      result.textContent = complete ? 'Access granted' : '';
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const answer = input.value.trim().replace(/\s+/g, ' ').toUpperCase();
+      if (answer !== levels[level].answer) {
+        result.textContent = 'Incorrect code';
+        return;
+      }
+      solved.push(levels[level].answer);
+      level++;
+      gameProgress.set('levelsStage', level);
+      render();
+      if (level < levels.length) input.focus();
+    });
+    render();
+  </script>
+</body>
+</html>

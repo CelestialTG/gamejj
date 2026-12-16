@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>...</title>
+<style>
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; background: black; color: white; }
+body::before { content: ""; position: fixed; inset: 0; border: 1px solid red; pointer-events: none; }
+main { min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; align-items: center; padding: 28px 20px; }
+.book { border: 1px solid white; width: min(520px, 100%); padding: 22px; }
+header, nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+header { border-bottom: 1px solid white; padding-bottom: 12px; }
+.page { min-height: 210px; display: grid; place-items: center; text-align: center; padding: 26px 0; }
+.runes { font-size: clamp(22px, 5vw, 34px); line-height: 1.8; overflow-wrap: anywhere; }
+button, input { color: white; background: black; border: 1px solid white; border-radius: 0; padding: 8px; font: inherit; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { background: white; color: black; }
+button:disabled { color: #666; border-color: #555; cursor: default; }
+:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+nav { border-top: 1px solid white; padding-top: 14px; }
+.hint { margin-top: 22px; border-top: 1px solid #555; padding-top: 12px; }
+.hint p { line-height: 1.6; overflow-wrap: anywhere; }
+form { display: flex; gap: 6px; margin-top: 20px; }
+input { width: 100%; min-width: 0; }
+#result { min-height: 1em; }
+</style>
+</head>
+<body>
+<main>
+  <section class="book" aria-label="Book of runes">
+    <header><span>...</span><span id="number">1 / 4</span></header>
+    <div class="page"><div class="runes" id="runes"></div></div>
+    <nav><button type="button" id="prev" aria-label="Previous page">&lt;</button><span>· · ·</span><button type="button" id="next" aria-label="Next page">&gt;</button></nav>
+    <div class="hint"><details><summary>?</summary><p>ᛗᚹᚱ = THE<br>ᚢᚱᚱ = BEE</p><details><summary>??</summary><p>One rune = one letter.<br><span id="alphabet"></span></p></details></details></div>
+    <form id="answer-form"><input id="answer" aria-label="Answer" placeholder="..." autocomplete="off" required><button type="submit">OK</button></form>
+    <p id="result" role="status"></p>
+  </section>
+</main>
+<script src="progress.js"></script>
+<script>
+gameProgress.visit('book.html');
+const pages = ["ᛗᚹᚱ ᚳᚻᛒᛖᛗ ᛁᚱᚪ ᚻᛖ ᚹᚻᚩᚩᚱᛈ ᚹᚱᛒᚱ", "ᛒᚱᚠᚩ ᚱᚠᚦᚹ ᛒᛚᛈᚱ ᚠᛖ ᛉᛈᚱ ᛃᚱᛗᛗᚱᛒ", "ᛗᚹᚱ ᛖᚻᛃᚱᛈᛗ ᚢᚱᚱ ᚷᛚᚠᛒᚩᛖ ᛗᚹᚱ ᛖᚻᚷᛈᚠᛃ", "ᚱᛈᛗᚱᛒ ᛗᚹᚱ ᛟᛉᛒᚩ ᛖᚹᚠᚩᛉᛟ ᛗᛉ ᚦᛉᛈᛗᚻᛈᛚᚱ"];
+const runes = "ᚠᚢᚦᚩᚱᚳᚷᚹᚻᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛝᛟᛞᚪᚫ";
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const display = document.getElementById('runes');
+const number = document.getElementById('number');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+let page = 0;
+function render() {
+  display.textContent = pages[page];
+  number.textContent = `${page + 1} / ${pages.length}`;
+  prev.disabled = page === 0;
+  next.disabled = page === pages.length - 1;
+}
+prev.addEventListener('click', () => { if (page > 0) { page--; render(); } });
+next.addEventListener('click', () => { if (page < pages.length - 1) { page++; render(); } });
+document.getElementById('alphabet').textContent = [...alphabet].map((letter, i) => `${runes[i]}=${letter}`).join('  ');
+document.getElementById('answer-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (document.getElementById('answer').value.trim().toUpperCase() === 'SHADOW') {
+    location.href = 'levels.html';
+  } else {
+    document.getElementById('result').textContent = 'Incorrect code';
+  }
+});
+render();
+</script>
+</body>
+</html>
