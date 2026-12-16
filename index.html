@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hello</title>
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; background: #000; color: #fff; }
+    body::before { content: ""; position: fixed; inset: 0; border: 1px solid red; pointer-events: none; z-index: 3; }
+    main { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: clamp(48px, 8vw, 110px); }
+    main::before, main::after { content: "hello"; position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+    main::before { color: #f22; animation: glitch-red 5s steps(1) infinite; }
+    main::after { color: #4ef; animation: glitch-blue 5s steps(1) infinite; }
+    #timer { position: fixed; top: calc(50% + 85px); left: 50%; transform: translateX(-50%); color: #888; font-size: 14px; }
+    .noise { position: fixed; inset: 1px; pointer-events: none; overflow: hidden; background: repeating-linear-gradient(transparent 0 3px, rgba(255,255,255,.025) 4px); }
+    .noise::before, .noise::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: #fff; opacity: 0; box-shadow: 30px 2px #f00, -40px -2px #0ff; animation: interference 5s steps(1) infinite; }
+    .noise::after { animation-delay: .08s; height: 8px; }
+    @keyframes glitch-red { 0%, 91%, 94%, 96%, 100% { opacity: 0; } 92% { opacity: .65; transform: translate(-4px, 1px); clip-path: inset(15% 0 55%); } 95% { opacity: .5; transform: translate(5px, 0); clip-path: inset(65% 0 10%); } }
+    @keyframes glitch-blue { 0%, 91%, 94%, 96%, 100% { opacity: 0; } 92% { opacity: .55; transform: translate(4px, -1px); clip-path: inset(15% 0 55%); } 95% { opacity: .5; transform: translate(-5px, 0); clip-path: inset(65% 0 10%); } }
+    @keyframes interference { 0%, 91%, 94%, 96%, 100% { opacity: 0; } 92% { top: 31%; opacity: 1; } 93% { top: 67%; opacity: .8; } 95% { top: 48%; opacity: .9; } }
+    @media (prefers-reduced-motion: reduce) { main::before, main::after, .noise::before, .noise::after { animation: none; } }
+  </style>
+</head>
+<body>
+  <main id="hello">hello</main>
+  <div id="timer" hidden></div>
+  <div class="noise" aria-hidden="true"></div>
+  <script>
+    const hello = document.getElementById('hello');
+    const timer = document.getElementById('timer');
+    const deadline = Date.now() + 30000;
+    function updateTimer() {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      timer.textContent = '00:' + String(remaining).padStart(2, '0');
+      if (remaining === 0) location.href = 'next.html';
+    }
+    document.addEventListener('selectionchange', () => {
+      const selection = window.getSelection();
+      timer.hidden = !selection || selection.isCollapsed || !selection.containsNode(hello, true);
+      updateTimer();
+    });
+    updateTimer();
+    setInterval(updateTimer, 250);
+  </script>
+</body>
+</html>
