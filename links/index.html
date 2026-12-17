@@ -12,7 +12,7 @@
   <details id="history" hidden><summary>Previous answers</summary><p id="history-text"></p></details>
   <form id="form"><input id="answer" aria-label="Answer" autocomplete="off" required><button type="submit">OK</button></form>
   <p id="result" role="status"></p>
-  <p id="update-countdown" hidden><span>Second update in:</span> <time id="countdown"></time></p>
+  <p id="next-stage" hidden><a href="../geo.html">[ follow the signal → ]</a></p>
   <footer><small>...</small></footer>
   </section>
   <section id="archive-view" hidden>
@@ -76,18 +76,7 @@ const question = document.getElementById('question');
 const form = document.getElementById('form');
 const input = document.getElementById('answer');
 const result = document.getElementById('result');
-const countdownBlock = document.getElementById('update-countdown');
-const countdown = document.getElementById('countdown');
-const updateTime = Date.parse('2026-12-19T13:11:13Z');
-function updateCountdown() {
-  const seconds = Math.max(0, Math.ceil((updateTime - Date.now()) / 1000));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remainder = seconds % 60;
-  countdown.textContent = [hours, minutes, remainder].map(n => String(n).padStart(2, '0')).join(':');
-}
-updateCountdown();
-setInterval(updateCountdown, 1000);
+const nextStage = document.getElementById('next-stage');
 const history = document.getElementById('history');
 const historyText = document.getElementById('history-text');
 const storedStage = Number(gameProgress.get('linksStage', 0));
@@ -95,8 +84,8 @@ let stage = Number.isInteger(storedStage) && storedStage >= 0 && storedStage <= 
 function render() {
   const complete = stage === stages.length;
   number.textContent = complete ? '5 / 5' : `${stage + 1} / ${stages.length}`;
-  question.textContent = complete ? 'Coming soon...' : stages[stage].prompt;
-  countdownBlock.hidden = !complete;
+  question.textContent = complete ? 'The archive points beyond itself. Follow the signal.' : stages[stage].prompt;
+  nextStage.hidden = !complete;
   form.hidden = complete;
   history.hidden = stage === 0;
   historyText.textContent = stages.slice(0, stage).map((item, i) => `${i + 1}: ${item.answer}`).join(' / ');

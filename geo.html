@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>...</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; margin: 0; background: black; color: white; }
+  body::before { content: ""; position: fixed; inset: 0; border: 1px solid red; pointer-events: none; }
+  main { width: min(660px, 100%); margin: auto; padding: 48px 25px; }
+  header { display: flex; justify-content: space-between; border-bottom: 1px solid #777; padding-bottom: 12px; }
+  p, li { line-height: 1.7; }
+  a { color: white; text-underline-offset: 3px; }
+  a:hover { color: red; }
+  details { margin-top: 18px; border-top: 1px solid #555; padding-top: 10px; }
+  summary { cursor: pointer; }
+  .signal { white-space: pre-line; }
+  form { display: flex; gap: 6px; margin-top: 22px; }
+  input, button { color: white; background: black; border: 1px solid white; border-radius: 0; padding: 9px; font: inherit; }
+  input { min-width: 0; flex: 1; }
+  button { cursor: pointer; }
+  button:hover { color: black; background: white; }
+  :focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  #result { min-height: 1.5em; }
+  small { color: #aaa; }
+  a { overflow-wrap: anywhere; }
+</style>
+</head>
+<body><main>
+  <header><span>... / SIGNAL</span><span id="number"></span></header>
+  <p>The archive did not contain the source. It contained three echoes.</p>
+  <p class="signal" id="question"></p>
+  <details>
+    <summary>Recovered map / 3 entries</summary>
+    <p>Coordinates are approximate decimal degrees: latitude, longitude. North and east are positive. The station names and signal are fictional; no visit or physical search is needed.</p>
+    <ul>
+      <li>P: −13.185, −72.533 — terraces of an Inca site in the Andes. <details><summary>Reference address</summary><p><a href="https://whc.unesco.org/en/list/274/" target="_blank" rel="noopener noreferrer">https://whc.unesco.org/en/list/274/</a></p></details></li>
+      <li>S: 51.179, −1.825 — a prehistoric stone circle in southern Britain. <details><summary>Reference address</summary><p><a href="https://whc.unesco.org/en/list/373/" target="_blank" rel="noopener noreferrer">https://whc.unesco.org/en/list/373/</a></p></details></li>
+      <li>O: −33.857, 151.215 — a performing arts centre with shell-like roofs. <details><summary>Reference address</summary><p><a href="https://whc.unesco.org/en/list/166/" target="_blank" rel="noopener noreferrer">https://whc.unesco.org/en/list/166/</a></p></details></li>
+    </ul>
+  </details>
+  <details id="history" hidden><summary>Recovered fragments</summary><p id="history-text"></p></details>
+  <form id="answer-form"><input id="answer" aria-label="Answer" autocomplete="off" required><button type="submit">OK</button></form>
+  <p id="result" role="status"></p>
+  <p id="countdown-block" hidden>Second update in: <time id="countdown"></time></p>
+  <p id="continue-block" hidden><a href="part2.html">Continue →</a></p>
+  <p><small>...</small></p>
+</main>
+<script src="progress.js"></script>
+<script>
+gameProgress.visit('geo.html');
+const stages = [
+  { question: 'ECHO P / The first echo is carried by a place above the clouds. Find its country. Enter the country name in English.', answers: ['PERU'], fragment: 'O' },
+  { question: 'ECHO S / The second echo is a stone circle. Find its name. Enter the name in English.', answers: ['STONEHENGE'], fragment: 'R' },
+  { question: 'ECHO O / The third echo is a building by a harbour. Find the city. Enter the city name in English.', answers: ['SYDNEY'], fragment: 'I' },
+  { question: 'The archive says one echo is closest to the equator. Compare the absolute latitudes in the recovered map. Enter its single-letter station ID.', answers: ['P'], fragment: 'G' },
+  { question: 'Two of the three station pairs cross the equator: their endpoints lie in opposite hemispheres. Write each pair in alphabetical order and sort the pairs alphabetically. Example format: AB CD.', answers: ['OS PS'], fragment: 'I' },
+  { question: 'RECONSTRUCTION / Four virtual points: A = (20° N, 30° E), B = (20° S, 30° E), C = (0°, 0°), D = (0°, 90° E). Draw the great circle through A and B, and the great circle through C and D. They meet twice. Choose the intersection in the eastern hemisphere. Enter decimal latitude,longitude, with north and east positive.', answers: ['0,30'], fragment: 'N' },
+  { question: 'The six recovered fragments spell the English word the sender left in the signal. Enter it to complete the transmission.', answers: ['ORIGIN'], fragment: '' }
+];
+const number = document.getElementById('number');
+const question = document.getElementById('question');
+const form = document.getElementById('answer-form');
+const input = document.getElementById('answer');
+const result = document.getElementById('result');
+const history = document.getElementById('history');
+const historyText = document.getElementById('history-text');
+const countdownBlock = document.getElementById('countdown-block');
+const countdown = document.getElementById('countdown');
+const continueBlock = document.getElementById('continue-block');
+const updateTime = Date.parse('2026-12-19T13:11:13Z');
+const saved = Number(gameProgress.get('geoStage', 0));
+let stage = Number.isInteger(saved) && saved >= 0 && saved <= stages.length ? saved : 0;
+function render() {
+  const complete = stage === stages.length;
+  number.textContent = complete ? '7 / 7' : `${stage + 1} / ${stages.length}`;
+  question.textContent = complete ? 'Coming soon...' : stages[stage].question;
+  form.hidden = complete;
+  countdownBlock.hidden = !complete;
+  continueBlock.hidden = !complete || Date.now() < updateTime;
+  history.hidden = stage === 0;
+  historyText.textContent = stages.slice(0, stage).map(item => item.fragment).filter(Boolean).join(' · ');
+  result.textContent = complete ? 'Access granted' : '';
+  input.value = '';
+}
+function updateCountdown() {
+  const seconds = Math.max(0, Math.ceil((updateTime - Date.now()) / 1000));
+  countdown.textContent = [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+  continueBlock.hidden = stage !== stages.length || seconds > 0;
+}
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  let answer = input.value.trim().toUpperCase().replace(/\s+/g, ' ');
+  if (stage === 4) answer = answer.replace(/\s/g, '').replace(/^(OS)(PS)$/, '$1 $2');
+  if (stage === 5) {
+    answer = answer.replace(/\s/g, '').replace(/−/g, '-');
+    const coords = answer.split(',');
+    if (coords.length === 2 && coords.every(part => /^[+-]?\d+(?:\.\d+)?$/.test(part))) {
+      answer = coords.map(Number).join(',');
+    }
+  }
+  if (!stages[stage].answers.includes(answer)) { result.textContent = 'Incorrect code'; return; }
+  stage++;
+  gameProgress.set('geoStage', stage);
+  render();
+  if (stage < stages.length) input.focus();
+});
+updateCountdown();
+setInterval(updateCountdown, 1000);
+render();
+</script>
+</body></html>

@@ -1,6 +1,6 @@
 # gamejj
 
-Статический прототип охоты за загадками. Страницы: `index.html` → `next.html` → `signal.html` → `book.html` → `levels.html` → `links/index.html`. Последняя страница показывает таймер до 19 декабря 2026 года, 13:11 UTC; таймер не публикует обновление автоматически.
+Статический прототип охоты за загадками. Страницы: `index.html` → `next.html` → `signal.html` → `book.html` → `levels.html` → `links/index.html` → `geo.html` → `part2.html` → `part3.html`. После географических заданий таймер ведёт отсчёт до 19 декабря 2026 года, 13:11 UTC; после окончания появляется ссылка на вторую часть. Во второй части 35 заданий. Общий 24-часовой отсчёт до третьей части идёт с 19 декабря 2026 года 13:11:13 UTC до 20 декабря 2026 года 13:11:13 UTC. После окончания отсчёта и прохождения второй части появляется ссылка на третью. В третьей части 40 заданий; после прохождения открывается страница сервера LostEarth. Таймер не публикует обновления автоматически.
 
 ## Локальный запуск и проверка
 
@@ -11,14 +11,19 @@ python3 -m http.server 4173
 Откройте `http://localhost:4173/`. Требования для автоматической проверки прогресса: Node.js без дополнительных пакетов.
 
 ```sh
+node tests/flow.test.cjs
 node tests/progress.test.cjs
+python3 tests/morse.test.py
+python3 tests/links.test.py
+node tests/part2.test.cjs
+python3 tests/part2-solutions.py
 ```
 
-В тесте имитируется перезагрузка JavaScript и хранилища, но не настоящий браузер или Cloudflare.
+Автоматические тесты в репозитории моделируют JavaScript и хранилище, но не Cloudflare. Дополнительно весь путь второй части был вручную автоматизирован в локальном Chromium; production-деплой не проверялся.
 
 ## Сохранение прогресса
 
-Прогресс входа, текущая страница, десять уровней и пять заданий архива записываются в `localStorage` браузера на том же домене. После обновления или повторного открытия главной страницы игрок возвращается к последней посещённой странице; прогресс по уровням восстанавливается.
+Прогресс входа, текущая страница, десять уровней, пять заданий архива, семь географических заданий и вторая часть записываются в `localStorage` браузера на том же домене. После обновления или повторного открытия главной страницы игрок возвращается к последней посещённой странице; прогресс по уровням восстанавливается.
 
 Это защита от случайного сброса, **не защита от обхода**. Данные можно изменить или удалить в браузере, они не переносятся между устройствами, доменами, браузерами или приватными сессиями. При очистке данных сайта или блокировке `localStorage` прогресс не сохранится. Если страница открыта сразу по прямой ссылке, это не проверяется как право доступа.
 
@@ -39,3 +44,11 @@ node tests/progress.test.cjs
 Полностью запретить копирование и использование ИИ невозможно: видимые пользователю текст, изображения, аудио и код можно скопировать или сфотографировать. Ответы и логика проверки в этом прототипе доступны в браузерном коде. Не храните в нём секреты и не используйте его как защиту призов или персональных данных.
 
 `robots.txt` просит некоторые поисковые и AI-краулеры не сканировать сайт. Это добровольное правило, а не блокировка; оно не остановит несоблюдающих его ботов, скриншоты или ручное копирование. Для значимых призов нужна серверная авторизация и проверка ответов, контроль попыток, а также анализ угроз и конфигурации Cloudflare. Даже эти меры не гарантируют защиту от ИИ. Не отключайте выделение текста: на первом экране оно нужно для подсказки к таймеру.
+
+Инструкция для разработчика и результаты аудита: [HANDOFF.md](HANDOFF.md). Она не содержит приватных ключей, но доступна вместе с файлами проекта.
+
+### Part 3 — The Receiver
+
+`part3.html` opens after all 35 stages of part 2 and 20 December 2026, 13:11:13 UTC. It contains 40 stages (10 easy, 10 medium, 10 hard, 5 very hard, 5 control), progressive colour, hints and an in-browser notebook. A per-browser meridian changes the geography chain; preserve browser storage to keep its coordinates and notes. Completing the control stages opens `final.html`, the LostEarth server page with connection information and a locally stored elapsed time for part 3. `part3-data.js` contains the puzzle material and `part3.js` handles progress. `node tests/part3-solutions.cjs` checks cipher and control chains.
+
+Part 3 and the server page use local Minecraft item thumbnails from the Webisso/minecraft-item-icons repository; see assets/minecraft/ATTRIBUTION.md for provenance and the texture-rights caveat. As with the rest of the static site, progress, answers, randomization and date checks are client-side; they are convenience features, not protection against AI, tampering or automated access. Enforce access and validation server-side if required.

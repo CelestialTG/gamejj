@@ -1,7 +1,7 @@
 /* Convenience persistence only. This does not restrict access to any page. */
 window.gameProgress = (() => {
   const key = 'gamejj-progress-v1';
-  const allowedPages = ['index.html', 'next.html', 'signal.html', 'book.html', 'levels.html', 'links/index.html'];
+  const allowedPages = ['index.html', 'next.html', 'signal.html', 'book.html', 'levels.html', 'links/index.html', 'geo.html', 'part2.html', 'part3.html', 'final.html'];
   let data = {};
   let available = true;
   try {

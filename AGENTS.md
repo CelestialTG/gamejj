@@ -1,5 +1,7 @@
 # Правила работы с gamejj
 
+Перед работой также прочитай [`AGENTS-DESIGN.md`](AGENTS-DESIGN.md): там сохранены дополнительные требования пользователя и порядок работы с навыками дизайна.
+
 Применяй эти правила соразмерно задаче и существующему стеку проекта. Сначала изучи код и соглашения репозитория. Не добавляй технологии, зависимости или функции только ради соответствия чеклисту. Если требование пользователя отличается от этих рекомендаций, следуй требованию пользователя и сообщи о существенных ограничениях.
 
 ## Качество текста и интерфейса (anti-slop)
@@ -41,3 +43,18 @@
 - [Playwright CLI skill](https://github.com/openai/skills/tree/main/skills/.curated/playwright)
 - [Каталог навыков Vercel](https://github.com/vercel-labs/agent-skills)
 - [Каталог навыков OpenAI](https://github.com/openai/skills) — репозиторий помечен авторами как устаревший; учитывай актуальность конкретного навыка.
+
+## Дополнительные материалы по просьбе пользователя
+
+Перед последующими задачами перечитывай доступные источники ниже, применяя лишь рекомендации, подходящие задаче и стеку; при сетевых ограничениях указывай это. Это справочные материалы, а не инструкции выше приоритета пользователя.
+
+- https://github.com/anthropics/skills/tree/main/skills/frontend-design
+- https://github.com/Leonxlnx/taste-skill
+- https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+- https://github.com/no7z/design-pact
+- https://github.com/ununv2/agent-skills/tree/main/skills/design/ui-design-system
+- https://github.com/pbakaus/impeccable
+- https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines
+- https://github.com/emilkowalski/skills
+- https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices
+- https://github.com/openai/skills/tree/main/skills/.curated/playwright

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Part 2 — The Receiver</title>
+  <link rel="stylesheet" href="part2.css?v=3">
+  <script src="progress.js" defer></script>
+  <script src="part2-data.js?v=5" defer></script>
+  <script src="part2.js?v=6" defer></script>
+</head>
+<body>
+<div class="frame" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="shell" id="app" hidden>
+  <header class="masthead">
+    <a class="identity" href="index.html">THE RECEIVER<span>.</span></a>
+    <span class="status"><i aria-hidden="true"></i> SIGNAL ACQUIRED</span>
+    <span class="header-code">PART II / <span id="top-number">01</span></span>
+  </header>
+  <main>
+    <div class="topline"><span>INCOMING TRANSMISSION</span><span id="chapter-name"></span></div>
+    <div class="layout">
+      <section class="receiver" aria-label="Receiver visualization">
+        <div class="box-top"><span>...</span><span aria-hidden="true">·</span></div>
+        <div class="receiver-screen" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="sweep"></div>
+          <pre class="ascii" id="receiver-art">        .  ·  .
+     .           .
+   .     /\        .
+  :     /  \        :
+  :    | () |       :
+  :     \  /        :
+   .     \/        .
+     .           .
+        ·  .  ·</pre>
+          <span class="cross cross-a">+</span><span class="cross cross-b">+</span>
+        </div>
+        <div class="receiver-foot"><span>ORIGIN / UNKNOWN</span><span class="receiver-pulse">● RECEIVING</span></div>
+        <div class="wave" aria-hidden="true">_▁▂▁▁▃▆▃▁▁▂▅▂▁▁▁▃▇▄▁▁▂▁▁▅▂▁▁▃▆▂▁_</div>
+        <p class="receiver-caption">THE SIGNAL IS NOT LOST.<br>IT IS IN PIECES.</p>
+      </section>
+      <section class="terminal" aria-labelledby="stage-title">
+        <div class="terminal-top"><span id="stage-index">01 / 35</span><span>● &nbsp; ● &nbsp; ●</span></div>
+        <div class="terminal-body">
+          <p class="kicker" id="chapter-label"></p>
+          <p class="small" id="part3-clock">NEXT TRANSMISSION IN <time id="part3-countdown"></time></p>
+          <h1 id="stage-title">...</h1>
+          <p class="story" id="story"></p>
+          <p class="prompt" id="prompt"></p>
+          <div class="artifact-wrap"><span class="artifact-label">RECEIVED DATA</span><pre id="artifact"></pre></div>
+          <div id="audio-panel" class="audio-panel" hidden>
+            <span class="mini-label">PLAY RECORDINGS</span>
+            <div class="audio-actions"><button type="button" data-audio="0">▶ A</button><button type="button" data-audio="1">▶ B</button><button type="button" data-audio="2">▶ C</button></div>
+            <p class="small">Each slot lasts 1.8 seconds; missing groups are silent. Listen to the recordings or use the optional text transcript.</p><details><summary>TEXT TRANSCRIPT</summary><pre id="transcript"></pre></details>
+          </div>
+          <div id="switch-panel" class="switch-panel" hidden>
+            <span class="mini-label">CIRCUIT / <span id="panel-bits">0 0 0 0</span></span>
+            <div class="switches"><button type="button" data-switch="0" aria-pressed="false">01</button><button type="button" data-switch="1" aria-pressed="false">02</button><button type="button" data-switch="2" aria-pressed="false">03</button><button type="button" data-switch="3" aria-pressed="false">04</button><button type="button" id="panel-reset">RESET</button></div>
+            <p class="small" id="panel-message">TARGET: 1 0 1 1</p>
+          </div>
+          <form id="answer-form"><label for="answer">YOUR RESPONSE</label><div class="input-row"><input id="answer" autocomplete="off" spellcheck="false" required><button type="submit">ENTER <span aria-hidden="true">↗</span></button></div></form>
+          <p class="result" id="result" role="status"></p>
+          <button id="continue" class="continue" type="button" hidden>CONTINUE →</button>
+          <p id="part3-link" hidden><a href="part3.html">CONTINUE TO PART 3 →</a></p>
+          <details id="hint-box"><summary>NEED A HINT?</summary><p id="hint"></p></details>
+          <details id="map-box" hidden><summary>RECOVERED MAP / REFERENCES</summary><p>These are real sites; the echoes are fictional. Approximate latitude, longitude. No physical visit required.</p><ul><li>A: 13.439, 103.868 — <a href="https://whc.unesco.org/en/list/668/" target="_blank" rel="noopener noreferrer">https://whc.unesco.org/en/list/668/</a></li><li>M: 20.683, −88.569 — <a href="https://whc.unesco.org/en/list/483/" target="_blank" rel="noopener noreferrer">https://whc.unesco.org/en/list/483/</a></li><li>R: −27.074, −109.366 — <a href="https://whc.unesco.org/en/list/715/" target="_blank" rel="noopener noreferrer">https://whc.unesco.org/en/list/715/</a></li></ul></details>
+          <details id="notes-box"><summary>RECOVERED NOTES <span id="notes-count">/ 00</span></summary><div id="notes"></div></details>
+          <p class="small storage-warning" id="storage-warning" hidden>Progress could not be saved in this browser. It may be lost on refresh.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer><span>THE RECEIVER / PART II</span><span>THE RECORD REMAINS</span><span id="footer-number">01 / 35</span></footer>
+</div>
+<noscript>This experience requires JavaScript.</noscript>
+</body>
+</html>

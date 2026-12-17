@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100c0c">
+  <meta name="description" content="LostEarth — Minecraft SMP для Java и Bedrock. Данные для подключения и сообщество сервера.">
+  <title>LostEarth — твой мир начинается здесь</title>
+  <link rel="preload" href="assets/lostearth-world.jpg" as="image">
+  <link rel="stylesheet" href="final.css?v=20261217c">
+  <script src="progress.js"></script>
+  <script>if (Number(gameProgress.get('part2Stage',0)) !== 35 || Number(gameProgress.get('part3Stage',0)) !== 40 || Date.now() < Date.parse('2026-12-20T13:11:13Z')) location.replace('part3.html'); else gameProgress.visit('final.html');</script>
+  <script defer src="final.js?v=20261217b"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Перейти к содержимому</a>
+<header class="header">
+  <div class="nav-wrap">
+    <a class="logo" href="#top" aria-label="LostEarth — на главную"><img class="logo-icon" src="assets/lostearth-icon.png" width="40" height="40" alt=""><span>LOST<span>EARTH</span><small>MINECRAFT SMP</small></span></a>
+    <nav aria-label="Основная навигация"><a href="#join">Как играть</a><a href="#community">Сообщество</a><a href="#result">Твой результат</a></nav>
+    <a class="nav-join" href="#join">Начать играть <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="hero-image" aria-hidden="true"></div><div class="hero-shade" aria-hidden="true"></div>
+  <div class="hero-content wrap">
+    <div class="success-badge"><span aria-hidden="true">✓</span> Испытание пройдено</div>
+    <h1 id="hero-title">Твой путь привёл<br>тебя в <span>LostEarth.</span></h1>
+    <p>Ты нашёл нас. Теперь пора отправиться в мир, где история начинается с тебя.</p>
+    <div class="hero-actions"><a class="button button-red" href="#join">Начать играть <span aria-hidden="true">↗</span></a><a class="button button-outline" href="https://t.me/LostEarthSMP" target="_blank" rel="noopener noreferrer">Наш Telegram <span aria-hidden="true">↗</span></a></div>
+    <div class="hero-editions"><span>JAVA EDITION</span><i></i><span>BEDROCK EDITION</span><i></i><span>SMP</span></div>
+  </div>
+  <div class="hero-bottom wrap"><span>МИР ЖДЁТ ТЕБЯ</span><a href="#join">Листай вниз <span aria-hidden="true">↓</span></a></div>
+</section>
+<section class="result-band" id="result"><div class="wrap result-content"><div class="result-title"><span class="result-mark" aria-hidden="true">✓</span><div><strong>Ты дошёл до конца.</strong><p>Все 40 заданий третьей части пройдены.</p></div></div><div class="result-divider"></div><div class="result-data"><span>ВРЕМЯ ТРЕТЬЕЙ ЧАСТИ</span><strong id="duration">—</strong><small id="duration-note">По данным этого браузера</small></div><a href="part3.html">К испытанию <span aria-hidden="true">↗</span></a></div></section>
+<section class="join section wrap" id="join">
+  <div class="section-intro"><div><p class="overline">ТВОЁ СЛЕДУЮЩЕЕ ПРИКЛЮЧЕНИЕ</p><h2>Увидимся в игре<span>.</span></h2></div><p>Выбери свою версию Minecraft и добавь LostEarth в список серверов. Адрес одинаковый для обеих версий.</p></div>
+  <div class="edition-grid">
+    <article class="edition java"><div class="edition-top"><div><span class="edition-label">MINECRAFT</span><h3>Java Edition</h3></div><img src="assets/minecraft/diamond-sword.png" width="78" height="78" alt=""></div><p class="edition-description">Открой сетевую игру, добавь сервер и введи адрес.</p><div class="detail"><span>Адрес сервера</span><div class="copy-line"><code>150.241.85.40</code><button class="copy" type="button" data-copy="150.241.85.40" aria-label="Скопировать адрес Java сервера"><span class="copy-icon" aria-hidden="true"></span> Копировать</button></div></div><div class="detail-row"><span>Поддерживаемая версия</span><strong>1.21.11–26.1</strong></div></article>
+    <article class="edition bedrock"><div class="edition-top"><div><span class="edition-label">MINECRAFT</span><h3>Bedrock Edition</h3></div><img src="assets/minecraft/diamond-pickaxe.png" width="78" height="78" alt=""></div><p class="edition-description">Добавь внешний сервер, указав адрес и порт отдельно.</p><div class="detail"><span>Адрес сервера</span><div class="copy-line"><code>150.241.85.40</code><button class="copy" type="button" data-copy="150.241.85.40" aria-label="Скопировать адрес Bedrock сервера"><span class="copy-icon" aria-hidden="true"></span> Копировать</button></div></div><div class="detail-row"><span>Порт</span><div><strong>19132</strong><button class="copy-port" type="button" data-copy="19132" aria-label="Скопировать порт">Копировать</button></div></div><div class="detail-row"><span>Поддерживаемая версия</span><strong>26.3+</strong></div></article>
+  </div><p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+</section>
+<section class="world-strip"><div class="wrap strip-inner"><img src="assets/minecraft/compass.png" width="56" height="56" alt=""><div><strong>Один адрес. Твой способ играть.</strong><p>LostEarth — Minecraft-сервер в режиме SMP.</p></div><a href="#join">Данные для входа <span aria-hidden="true">↗</span></a></div></section>
+<section class="community section wrap" id="community"><div class="section-intro"><div><p class="overline">LOSTEARTH В TELEGRAM</p><h2>Оставайся на связи<span>.</span></h2></div><p>Новости, помощь и связь с владельцем сервера — всё в одном месте.</p></div>
+  <div class="community-layout"><a class="community-feature" href="https://t.me/LostEarthSMP" target="_blank" rel="noopener noreferrer"><div><span class="community-kind">ОФИЦИАЛЬНЫЙ КАНАЛ</span><h3>Наш Telegram</h3><p>Узнавай новости и следи за жизнью LostEarth.</p><span class="text-link">Перейти в канал <span aria-hidden="true">↗</span></span></div><img src="assets/minecraft/book.png" width="120" height="120" alt=""></a><div class="community-side"><a href="https://t.me/lostearth_help_botInfo" target="_blank" rel="noopener noreferrer"><img src="assets/minecraft/redstone.png" width="46" height="46" alt=""><span><strong>Бот помощи</strong><small>@lostearth_help_botInfo</small></span><span class="arrow" aria-hidden="true">↗</span></a><a href="https://t.me/pelmewki379" target="_blank" rel="noopener noreferrer"><img src="assets/minecraft/helmet.png" width="46" height="46" alt=""><span><strong>Владелец</strong><small>@pelmewki379</small></span><span class="arrow" aria-hidden="true">↗</span></a></div></div>
+</section>
+<section class="closing"><div class="wrap closing-inner"><div><p class="overline">LOSTEARTH · MINECRAFT SMP</p><h2>Твоя история<br>только начинается<span>.</span></h2><a class="button button-red" href="#join">Войти в мир <span aria-hidden="true">↗</span></a></div><img src="assets/minecraft/diamond.png" width="138" height="138" alt=""></div></section>
+</main>
+<footer><div class="wrap footer-inner"><a class="logo footer-logo" href="#top"><img class="logo-icon" src="assets/lostearth-icon.png" width="40" height="40" alt=""><span>LOST<span>EARTH</span><small>MINECRAFT SMP</small></span></a><p>Java & Bedrock · SMP</p><a href="https://t.me/LostEarthSMP" target="_blank" rel="noopener noreferrer">Telegram ↗</a></div><div class="wrap footer-legal">Не является официальным продуктом Minecraft и не связано с Mojang или Microsoft. Изображение мира — иллюстрация.</div></footer>
+</body></html>
