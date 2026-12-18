@@ -15,7 +15,7 @@
 
 - В `geo.html` — семь географических заданий и таймер до **19 декабря 2026 года 13:11:13 UTC**. После прохождения семи этапов и окончания таймера видна ссылка **Continue**.
 - `part2.html`, `part2-data.js`, `part2.js` и `part2.css` — статический прототип второй части с 35 заданиями. Таймер не публикует новый контент автоматически. Проверки и ответы находятся в клиентских файлах: перед публичным запуском перенести проверку на сервер и проверить доступ по личным сессиям.
-- Во второй части общий отсчёт с 19 декабря 2026 года 13:11:13 UTC до 20 декабря 2026 года 13:11:13 UTC. Ссылка на третью появляется при завершённых 35 заданиях и истёкшем таймере; сами задания третьей части пока не заданы.
+- Во второй части общий отсчёт с 19 декабря 2026 года 13:11:13 UTC до 20 декабря 2026 года 13:11:13 UTC. Ссылка на третью появляется при завершённых 35 заданиях и истёкшем таймере; третья часть содержит 40 заданий и финальную страницу LostEarth.
 - Проверки времени, прогресса и доступности страниц сейчас клиентские. Их можно обойти, а часы на устройстве могут быть неверными. Реальное время открытия и право доступа проверяй на сервере.
 - Прогресс локального прототипа хранится в `localStorage`: обычная перезагрузка не сбрасывает его, но смена браузера/устройства, очистка данных или приватный режим могут привести к потере. Это не заменяет KV.
 - Ссылка продолжения расположена в `geo.html`, а не в последней странице архива: таймер перенесён в конец географической цепочки.
@@ -59,4 +59,26 @@
 
 ## Part 3
 
-Implemented 40 stages in `part3-data.js` and `part3.js`, including chained cipher keys, a per-browser longitude and antipode, five control puzzles, notes, hints, progressive colour and `final.html` as an explicitly temporary page. Entry retains the part 2 completion and UTC deadline gate. All checks and answers remain client-side and are bypassable. The five local `assets/part3/*.svg` illustrations are original placeholders, NOT mc-icons.com assets; direct access to the requested site failed and reuse conditions could not be verified. Replace them with verified appropriate assets if access and rights permit. Browser storage loss loses the assigned longitude and notebook. Test: `node tests/part3-solutions.cjs`; browser smoke-test all 40 stages, reload and final page at desktop and mobile widths.
+Implemented 40 stages in `part3-data.js` and `part3.js`, including chained cipher keys, a per-browser longitude and antipode, five control puzzles, notes, hints, progressive colour and `final.html` as the LostEarth server page. Entry retains the part 2 completion and UTC deadline gate. All checks and answers remain client-side and are bypassable. Current part 3 uses locally stored Minecraft thumbnails; their texture reuse rights require independent verification (see `assets/minecraft/ATTRIBUTION.md`). Browser storage loss loses the assigned longitude and notebook. Test: `node tests/part3-solutions.cjs`; browser smoke-test all 40 stages, reload and final page at desktop and mobile widths.
+
+### Linked evidence update
+
+Added self-contained local documents in `evidence/` for part 2 stages 2 and 11, and part 3 stages 6 and 9. Part 2 stage 2 uses `vendor/qrcode.js` to encode a same-origin URL dynamically; an explicit non-scanning link targets the same packet. Part 2 stage 11 sorts crossed logbook notes by timestamp. Part 3 stage 6 has keyboard/touch card movement; stage 9 rotates four shards using buttons, revealing the mirrored sequence. Existing answer values and dependent stages are unchanged. This is not server-side secrecy; move validation and gated evidence delivery to the user's backend. `tests/part2-solutions.py` independently reads the packet/logbook instead of the old inline evidence. Browser-tested all four flows, including decoding the QR with jsQR, at 375px and 1440px. Existing first-part Google Maps QR was not changed.
+
+### Longer investigations
+
+Part 2 stage 12 is now a four-station investigation (`evidence/dispatch*.html`, `relay.js`), including a relay, timestamp ordering and a dynamically generated QR. Part 3 stage 12 is a four-room bit investigation (`evidence/bit-archive.html`, `bits-*.html`, `bit-board.js`) including decoy seals, a QR and a 32-button board. QR links are same-origin and have ordinary-link fallbacks. Answers remain unchanged; sessionStorage saves board settings when available. `python3 tests/evidence-solutions.py` checks both solutions against the actual files. Playwright tested both complete flows and decoded both QR images at widths 375/1440, including board reload. Secrecy and validation are still client-side for the user to integrate with their own backend.
+
+### Library update
+
+The first 200 four-page books in `evidence/library-books-data.js` come from `drafts/archive-200-source.txt`; all four pages of the 190 solvable books are transformed with their assigned cipher. Ten sealed books contain ciphertext with their pads discarded; plaintext drafts still exist in the repository. Overall there are 4,000 easy, 750 medium and 250 sealed entries; the rest of the content remains generated. Easy schemes are distributed 1,000 each, medium schemes 250 each. The playable trail preserves the 48 indexed positions and 12/12 split. See `node tests/library.test.cjs`; client-side code, local source drafts and validation do not provide secrecy. Browser tests covered the full trail and two sample QR images; no phone or external video playback was verified.
+
+### Library audit
+
+All 250 sealed books now have four distinct stored hexadecimal ciphertext pages (`evidence/library-sealed.js`); one-time pads were discarded. This is not a secrecy guarantee: authored drafts, template source and answer checking are present in the client repository. Each book page now has a direct shareable URL, and storage failures are reported instead of silently hiding the missing last-book save. `tests/library.test.cjs` checks every section's 160/30/10 split, 1,000 sealed pages, 200 authored records (190 decryptable and ten sealed), both complete keys, guide records and every next link. Chromium was used at 375 and 1440px to traverse the full trail, check disabled storage, direct links and return to the next stage; decoded one QR of each type programmatically. No external YouTube playback, real phone scanning, or playtime measurement was verified.
+
+### Archive key submission
+
+Stage 11 submits the three ordered archive keys directly through the receiver (`archive-keys.js`, `part3.js`). The library no longer presents a second lock or reveals an intermediate stage-submission word. The archive seal stored in `part3Notes[10]` remains CLOCK so stages 12, 13 and later references continue to work; it is shown as a recovered record after successful submission. Single-word CLOCK is not accepted at stage 11. See `tests/part3-archive.test.cjs`. Validation and keys are still client-side and need a backend for actual enforcement.
+
+Fake archive QR codes now point to `evidence/troll.html`, which displays only the locally stored Rick Astley video still and does not load YouTube. The image was obtained from a Nerdist article (https://nerdist.com/article/rickroll-rick-astley-never-gonna-give-you-up-one-billion-views-youtube/); reuse rights for the music-video still are not confirmed and should be checked before publication. No AI-generated image was used.

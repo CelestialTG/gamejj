@@ -2,7 +2,10 @@
   'use strict';
   const stages = window.partThreeStages;
   const $ = id => document.getElementById(id);
-  const getStage = () => Math.max(0, Math.min(40, Number(gameProgress.get('part3Stage', 0)) || 0));
+  const getStage = () => {
+    const stored = Number(gameProgress.get('part3Stage', 0));
+    return Number.isInteger(stored) && stored >= 0 && stored <= stages.length ? stored : 0;
+  };
   let stageIndex = getStage();
   if (stageIndex === 0 && !gameProgress.get('part3StartedAt', null)) {
     gameProgress.set('part3StartedAt', Date.now());
@@ -67,8 +70,18 @@
     $('story').textContent = complete ? 'The receiver is quiet. Its work is not forgotten.' : stage.story;
     $('prompt').textContent = complete ? '' : stage.prompt;
     $('artifact').textContent = complete ? 'END OF TRANSMISSION' : replace(stage.artifact);
+    $('resource-wrap').hidden = complete || !stage.resource;
+    if (!complete && stage.resource) { $('resource-link').href = stage.resource; $('resource-link').textContent = stage.resourceLabel; }
     $('hint').textContent = stage.hint;
+    const archiveStage = !complete && stage.archiveKeys === true;
     $('answer-form').hidden = complete;
+    $('ordinary-entry').hidden = archiveStage;
+    $('answer').disabled = archiveStage || complete;
+    $('archive-entry').hidden = !archiveStage;
+    for (const id of ['archive-key-1', 'archive-key-2', 'archive-key-3']) {
+      $(id).disabled = !archiveStage;
+      $(id).value = '';
+    }
     $('completion').hidden = !complete;
     $('message').textContent = '';
     $('answer').value = '';
@@ -78,7 +91,10 @@
   $('answer-form').addEventListener('submit', event => {
     event.preventDefault();
     const stage = stages[stageIndex];
-    if (!stage || normal($('answer').value) !== normal(expected(stage))) { $('message').textContent = 'NO MATCH. The receiver is still listening.'; return; }
+    const valid = stage && (stage.archiveKeys === true
+      ? window.archiveKeys.validate(['archive-key-1', 'archive-key-2', 'archive-key-3'].map(id => $(id).value))
+      : normal($('answer').value) === normal(expected(stage)));
+    if (!valid) { $('message').textContent = 'NO MATCH. The receiver is still listening.'; return; }
     notes[stageIndex] = expected(stage);
     gameProgress.set('part3Notes', notes);
     stageIndex++;
@@ -86,10 +102,14 @@
       const finished = Date.now();
       const started = Number(gameProgress.get('part3StartedAt', 0));
       if (started > 0 && started <= finished) gameProgress.set('part3Result', {startedAt: started, completedAt: finished, durationMs: finished - started});
+      const gameStarted = Number(gameProgress.get('gameStartedAt', 0));
+      if (Number.isFinite(gameStarted) && gameStarted > 0 && gameStarted <= finished) {
+        gameProgress.set('gameResult', {startedAt: gameStarted, completedAt: finished, durationMs: finished - gameStarted});
+      }
     }
     gameProgress.set('part3Stage', stageIndex);
     render();
-    $('message').textContent = stage.fragment ? `RECORD RECOVERED: ${stage.fragment}` : 'SIGNAL ACCEPTED.';
+    $('message').textContent = stage.archiveKeys ? 'SIGNAL ACCEPTED. ARCHIVE SEAL RECOVERED: CLOCK.' : stage.fragment ? `RECORD RECOVERED: ${stage.fragment}` : 'SIGNAL ACCEPTED.';
     if (!gameProgress.available()) $('message').textContent += ' Storage is unavailable; progress may not survive a reload.';
   });
   $('completion').querySelector('a').addEventListener('click', event => {

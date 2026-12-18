@@ -35,7 +35,9 @@ groups=[row.split('   ',1)[1].split(' / ') for row in stages[0]['transcript'].sp
 merged=[''.join(set(g) - {'?'}) for g in zip(*groups)]
 assert merged == ['.', '-.-.', '....', '---']
 check('ECHO')
-check(column(''.join(stages[1]['artifact'].split('SENT:')[1].split()), solved[0]))
+packet = Path('evidence/packet.html').read_text(encoding='utf-8')
+packet_letters = re.search(r'<div class="record">([^<]+)</div>', packet).group(1).split()
+check(column(''.join(packet_letters), solved[0]))
 check(str(sum(abc.index(ch)+1 for ch in solved[1])))
 check(''.join(chr(int(n)-int(solved[2])) for n in stages[3]['artifact'].split()))
 rail=''.join(stages[4]['artifact'].split(':',1)[1].split())
@@ -50,8 +52,12 @@ orders=[''.join(p) for p in itertools.permutations('ABC') if abs(p.index('A')-p.
 assert len(orders)==1
 check(orders[0])
 check(xor_bytes(stages[9]['artifact'], (solved[8] * 2)[:4]))
-check(''.join(line.split()[len(solved[9])-1][0] for line in stages[10]['artifact'].splitlines()))
-check(caesar(''.join(stages[11]['artifact'].split()),len(solved[10])))
+logbook = Path('evidence/night.html').read_text(encoding='utf-8')
+records = re.findall(r'<span class="time">✕ (\d\d:\d\d)</span><p>([^<]+)</p>', logbook)
+check(''.join(line.split()[len(solved[9])-1][0] for _, line in sorted(records)))
+dispatch = [('01:10','A'), ('01:35','J'), ('02:05','N'), ('02:40','Q')]
+assert all(Path('evidence',name).exists() for name in ['dispatch-a.html','dispatch-b.html','dispatch-c.html','dispatch-note.html'])
+check(caesar(''.join(letter for _,letter in sorted(dispatch)),len(solved[10])))
 check(xor_bytes(stages[12]['artifact'],solved[11]))
 encoded_pairs=[(13,6),(12,11),(13,5),(12,7),(14,6),(15,5)]
 offset=len(solved[12])

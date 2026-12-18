@@ -10,12 +10,14 @@ window.partTwoStages = [
     "transcript": "A   . / -.-. / ? / ---\nB   ? / ? / .... / ---\nC   . / -.-. / .... / ?"
   },
   {
-    "title": "REORDER",
-    "story": "The echo comes back out of order.",
-    "prompt": "Your previous answer is the key. The sender wrote a four-letter word below the key, then read its columns in alphabetical order of the key letters. Restore the original word.",
-    "artifact": "KEY:  previous answer\nSENT: I T D E",
+    "title": "THE CROSSROAD",
+    "story": "The receiver points to an archive room containing two copies. Only one belongs to the signal.",
+    "prompt": "Open the archive room. Find the copy marked with your previous answer, then follow its small square to the folded packet. Recover the original four-letter word using the packet’s instructions.",
+    "artifact": "ARCHIVE / TWO COPIES\nPrevious answer → copy mark → square → packet",
     "answer": "TIDE",
-    "hint": "Sort the four key letters first; put the sent letters back under their original columns."
+    "hint": "Your previous answer names the correct copy. If you cannot scan the square, open the destination link beneath it.",
+    "resource": "evidence/crossroad.html",
+    "resourceLabel": "OPEN THE ARCHIVE ROOM"
   },
   {
     "title": "THE WEIGHT OF LETTERS",
@@ -83,20 +85,24 @@ window.partTwoStages = [
     "hint": "Use the three letters of the previous answer as a repeating key; the first result is ASCII D."
   },
   {
-    "title": "PAGE EDGES",
-    "story": "The opened page has five apparently ordinary notes.",
-    "prompt": "Use the length of your previous answer as a word position. In each line take the word at that position, then read the first letters of those five words.",
-    "artifact": "Records were sealed NIGHT\nThe keeper logged INK\nTwo copies hide GLASS\nEvery line carries HOURS\nThe relay remembers TOMORROW",
+    "title": "THE NIGHT LOG",
+    "story": "Several loose notes were filed under the same night.",
+    "prompt": "Open the logbook. Find the five notes with red crosses and put them in chronological order. Use the length of your previous answer as a word position, then read the first letters of those five selected words.",
+    "artifact": "LOGBOOK / FIVE MARKED NOTES\nTime → word position → first letters",
     "answer": "NIGHT",
-    "hint": "The prior answer has four letters. Count words from 1."
+    "hint": "The previous answer has four letters. Ignore the notes with circles.",
+    "resource": "evidence/night.html",
+    "resourceLabel": "OPEN THE LOGBOOK"
   },
   {
-    "title": "THE NIGHT SHIFT",
-    "story": "The next line was shifted during the night.",
-    "prompt": "The forward Caesar shift equals the number of letters in your previous answer. Reverse that shift.",
-    "artifact": "A J N Q",
+    "title": "THE FOUR DISPATCHES",
+    "story": "Four witnesses scattered a single word through the night. Each left one character and a time.",
+    "prompt": "Open the four stations. Find all four timestamps and characters, sort them from earliest to latest, and shift each character backward by the length of your previous answer. Enter the reconstructed word.",
+    "artifact": "FOUR STATIONS\nFind → sort by time → undo the shift",
     "answer": "VEIL",
-    "hint": "The shift is five positions; wrap around the alphabet."
+    "hint": "The relay has two switches on. The last station contains a QR; use its fallback link if needed. The previous answer has five letters.",
+    "resource": "evidence/dispatch.html",
+    "resourceLabel": "OPEN THE FOUR STATIONS"
   },
   {
     "title": "XOR RECORD",

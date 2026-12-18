@@ -40,12 +40,14 @@ window.partThreeStages = [
     "hint": "Start at N."
   },
   {
-    "title": "FIRST LETTERS",
-    "story": "Four lines arrive from different listeners.",
-    "prompt": "Take the initial letter of each line.",
-    "artifact": "Silent instruments wake.\nThe cold receiver waits.\nA distant light appears.\nRecords begin again.",
+    "title": "FOUR MESSAGES",
+    "story": "Four listeners sent their lines at different times.",
+    "prompt": "Open the message board. Put the four cards in chronological order using their timestamps, then read the initial letter of each message.",
+    "artifact": "MESSAGE BOARD / FOUR CARDS\nEarliest → latest → initials",
     "answer": "STAR",
-    "hint": "Read the beginnings from top to bottom."
+    "hint": "The earliest message is at 01:00. The Earlier and Later buttons let you move the cards.",
+    "resource": "evidence/messages.html",
+    "resourceLabel": "OPEN THE MESSAGE BOARD"
   },
   {
     "title": "TWO VOICES",
@@ -64,12 +66,14 @@ window.partThreeStages = [
     "hint": "The prime positions here are 2, 3 and 5."
   },
   {
-    "title": "MIRROR ORBIT",
-    "story": "A reflection returns from the other side.",
-    "prompt": "Reverse the four letters.",
-    "artifact": "N O O M",
+    "title": "BROKEN REFLECTION",
+    "story": "The reflected message fractured into four rotating shards.",
+    "prompt": "Open the reflection. Align the arrows on all four shards by rotating them. Read the revealed letters in reading order and reverse them before entering the answer.",
+    "artifact": "REFLECTION / FOUR SHARDS\nAlign → read → reverse",
     "answer": "MOON",
-    "hint": "Read right to left."
+    "hint": "Each click or keyboard activation turns a shard clockwise. All arrows must point up.",
+    "resource": "evidence/shards.html",
+    "resourceLabel": "OPEN THE SHARDS"
   },
   {
     "title": "ONE STEP",
@@ -81,25 +85,30 @@ window.partThreeStages = [
     "fragment": "THE LIGHT WAS INTENTIONAL."
   },
   {
-    "title": "OFFSET",
-    "story": "The new receiver measures time in letters.",
-    "prompt": "Undo the forward Caesar shift equal to the value of your answer to stage 7.",
-    "artifact": "E N Q E M",
+    "title": "THE MISSING HOUR",
+    "story": "The first window opens onto an archive. Thirty doors survived the blackout, but not all of them lead to books.",
+    "prompt": "Open the archive. Gather the fragments of both keys and discover the third. Enter all three keys here in the order established by the archive.",
+    "artifact": "THIRTY DOORS / FIVE THOUSAND BOOKS\nFragments → keys → transmit",
     "answer": "CLOCK",
-    "hint": "Stage 7 was a number. Shift backwards by that amount."
+    "hint": "The archive has 25 real sections. The books explain their own ciphers. Keep notes of labels and positions.",
+    "archiveKeys": true,
+    "resource": "evidence/library.html",
+    "resourceLabel": "OPEN THE ARCHIVE"
   },
   {
-    "title": "BIT MIRROR",
-    "story": "The byte stream has been reflected.",
-    "prompt": "Reverse the bits inside each 8-bit group, then decode the bytes as ASCII.",
-    "artifact": "11101010 10000010 01101010 10100010",
+    "title": "THE BIT ARCHIVE",
+    "story": "The next transmission was broken between four rooms. Someone left decoy records in each one.",
+    "prompt": "Open the bit archive and search all four rooms. In each room, take the record sealed with the archive seal recovered at stage 11. Restore the numbered byte rows, reverse each row’s eight bits, and set the reconstruction board. Enter the word it reveals.",
+    "artifact": "BIT ARCHIVE / FOUR ROOMS\nSeal → numbered rows → reverse → reconstruction board",
     "answer": "WAVE",
-    "hint": "The first group becomes 01010111, ASCII W."
+    "hint": "The archive seal from stage 11 names the correct seal. The board uses 1 for an on switch and 0 for an off switch. The fourth room includes a link beneath its QR.",
+    "resource": "evidence/bit-archive.html",
+    "resourceLabel": "OPEN THE BIT ARCHIVE"
   },
   {
     "title": "STREAM",
     "story": "The carrier is encrypted with a word from the previous block.",
-    "prompt": "Use the answer to stage 11 as a repeating Vigenère key, A=0 through Z=25. Subtract the key letters from the ciphertext.",
+    "prompt": "Use the archive seal recovered at stage 11 as a repeating Vigenère key, A=0 through Z=25. Subtract the key letters from the ciphertext.",
     "artifact": "T T J G B",
     "answer": "RIVER",
     "hint": "Use CLOCK as the five-letter key."

@@ -7,10 +7,10 @@
   <meta name="description" content="LostEarth — Minecraft SMP для Java и Bedrock. Данные для подключения и сообщество сервера.">
   <title>LostEarth — твой мир начинается здесь</title>
   <link rel="preload" href="assets/lostearth-world.jpg" as="image">
-  <link rel="stylesheet" href="final.css?v=20261217c">
+  <link rel="stylesheet" href="final.css?v=20261218e">
   <script src="progress.js"></script>
   <script>if (Number(gameProgress.get('part2Stage',0)) !== 35 || Number(gameProgress.get('part3Stage',0)) !== 40 || Date.now() < Date.parse('2026-12-20T13:11:13Z')) location.replace('part3.html'); else gameProgress.visit('final.html');</script>
-  <script defer src="final.js?v=20261217b"></script>
+  <script defer src="final.js?v=20261218d"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Перейти к содержимому</a>
@@ -33,7 +33,18 @@
   </div>
   <div class="hero-bottom wrap"><span>МИР ЖДЁТ ТЕБЯ</span><a href="#join">Листай вниз <span aria-hidden="true">↓</span></a></div>
 </section>
-<section class="result-band" id="result"><div class="wrap result-content"><div class="result-title"><span class="result-mark" aria-hidden="true">✓</span><div><strong>Ты дошёл до конца.</strong><p>Все 40 заданий третьей части пройдены.</p></div></div><div class="result-divider"></div><div class="result-data"><span>ВРЕМЯ ТРЕТЬЕЙ ЧАСТИ</span><strong id="duration">—</strong><small id="duration-note">По данным этого браузера</small></div><a href="part3.html">К испытанию <span aria-hidden="true">↗</span></a></div></section>
+<section class="result-band" id="result"><div class="wrap result-content"><div class="result-title"><span class="result-mark" aria-hidden="true">✓</span><div><strong>Ты дошёл до конца.</strong><p>Все 40 заданий третьей части пройдены.</p></div></div><div class="result-divider"></div><div class="result-data"><span>ВРЕМЯ ВСЕЙ ИГРЫ</span><strong id="duration">—</strong><small id="duration-note">По данным этого браузера</small></div><a href="part3.html">К испытанию <span aria-hidden="true">↗</span></a></div></section>
+<section class="completion-report wrap" aria-labelledby="report-title">
+  <div class="completion-report-inner">
+    <div><p class="overline">ФИНИШ</p><h2 id="report-title">Твой результат</h2><p>Укажи свой ник и сделай скриншот карточки, чтобы поделиться прохождением. После подтверждения ник нельзя будет изменить в этом браузере без удаления данных сайта.</p></div>
+    <div>
+      <form id="completion-form"><label for="completion-nickname">Игровой ник</label><div class="completion-form-row"><input id="completion-nickname" name="nickname" maxlength="32" autocomplete="nickname" required aria-describedby="completion-nickname-help"><button type="submit">Продолжить</button></div><p id="completion-nickname-help">До 32 символов: буквы, цифры, пробел, дефис и подчёркивание.</p></form>
+      <div id="completion-confirm" hidden><p>Проверь ник: <strong id="completion-preview"></strong></p><p>После подтверждения изменить его здесь не получится.</p><div class="completion-confirm-actions"><button id="completion-save" type="button">Подтвердить</button><button id="completion-edit" type="button">Исправить</button></div></div>
+      <div id="completion-card" class="completion-card" hidden><p class="completion-card-title">LOSTEARTH · ИСПЫТАНИЕ ПРОЙДЕНО</p><p class="completion-card-label">Игрок</p><strong id="completion-player"></strong><p class="completion-card-label">Время всей игры · включая паузы</p><strong id="completion-time"></strong><p class="completion-card-hint">Сделай скриншот и поделись результатом</p></div>
+      <p id="completion-status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
 <section class="join section wrap" id="join">
   <div class="section-intro"><div><p class="overline">ТВОЁ СЛЕДУЮЩЕЕ ПРИКЛЮЧЕНИЕ</p><h2>Увидимся в игре<span>.</span></h2></div><p>Выбери свою версию Minecraft и добавь LostEarth в список серверов. Адрес одинаковый для обеих версий.</p></div>
   <div class="edition-grid">

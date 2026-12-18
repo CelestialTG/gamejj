@@ -13,3 +13,5 @@ body.leaving .exit-light { opacity: 1; }
   #drift { display: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+#archive-entry{border:1px solid var(--accent);margin:0;padding:18px}#archive-entry legend{padding:0 8px;color:var(--accent);font:12px monospace;letter-spacing:.14em}#archive-entry p{color:#aaa}#archive-entry label{margin:16px 0 8px}#archive-entry button{margin-top:20px}#archive-entry[hidden],#ordinary-entry[hidden]{display:none}

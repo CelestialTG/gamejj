@@ -1,0 +1,21 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const html = fs.readFileSync('index.html','utf8');
+assert.match(html, /<main id="hello">hello<\/main>/);
+let now=100000, tick, selectionChange, selected=false;
+const saved={}, classes=new Set();
+const elements={hello:{},timer:{hidden:true,textContent:''}};
+const document={getElementById(id){return elements[id]},body:{classList:{toggle(name,on){on?classes.add(name):classes.delete(name)}}},addEventListener(name,fn){if(name==='selectionchange')selectionChange=fn}};
+const location={href:'',replace(url){this.href=url}};
+class Clock extends Date {static now(){return now}}
+const context={document,location,Date:Clock,window:{getSelection(){return {isCollapsed:!selected,containsNode(){return selected}}}},gameProgress:{page(){return 'index.html'},visit(){},get(k,f){return saved[k]??f},set(k,v){saved[k]=v}},setInterval(fn){tick=fn}};
+vm.runInNewContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1],context);
+assert.equal(elements.timer.hidden,true);assert.equal(saved.introDeadline,undefined);assert.equal(saved.gameStartedAt,undefined);
+now=140000;tick();assert.equal(location.href,'');assert.equal(saved.introDeadline,undefined);
+selected=true;selectionChange();assert.equal(saved.introDeadline,170000);assert.equal(saved.gameStartedAt,140000);assert.equal(elements.timer.hidden,false);assert.equal(elements.timer.textContent,'00:30');
+selected=false;selectionChange();assert.equal(elements.timer.hidden,true);
+now=165000;tick();assert.equal(elements.timer.textContent,'00:05');
+selected=true;selectionChange();assert.equal(saved.introDeadline,170000);assert.equal(saved.gameStartedAt,140000);
+now=170000;tick();assert.equal(location.href,'next.html');
+console.log('Intro: countdown begins on selection, survives deselection, and redirects at 30 seconds.');

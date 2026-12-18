@@ -115,6 +115,9 @@
     byId('story').textContent = complete ? 'The operator was never a single person. It was a relay of listeners.' : stages[stage].story;
     byId('prompt').textContent = complete ? 'They split the record so that no single alteration could erase it. Each listener kept one fragment. Now the signal has reached you.' : stages[stage].prompt;
     byId('artifact').textContent = complete ? stages.filter(item => item.fragment).map(item => item.fragment).join('\n') : stages[stage].artifact;
+    const resource = complete ? null : stages[stage].resource;
+    byId('resource-wrap').hidden = !resource;
+    if (resource) { byId('resource-link').href = resource; byId('resource-link').textContent = stages[stage].resourceLabel; }
     byId('transcript').textContent = complete ? '' : (stages[stage].transcript || '');
     byId('hint').textContent = complete ? '' : stages[stage].hint;
     form.hidden = complete;

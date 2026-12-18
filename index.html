@@ -35,18 +35,23 @@
     const hello = document.getElementById('hello');
     const timer = document.getElementById('timer');
     let deadline = Number(gameProgress.get('introDeadline', 0));
-    if (!Number.isFinite(deadline) || deadline <= 0 || deadline > Date.now() + 30000) {
-      deadline = Date.now() + 30000;
-      gameProgress.set('introDeadline', deadline);
-    }
+    if (!Number.isFinite(deadline) || deadline <= 0 || deadline > Date.now() + 30000) deadline = 0;
     function updateTimer() {
+      if (!deadline) return;
       const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       timer.textContent = '00:' + String(remaining).padStart(2, '0');
       if (remaining === 0) location.href = 'next.html';
     }
     document.addEventListener('selectionchange', () => {
       const selection = window.getSelection();
-      timer.hidden = !selection || selection.isCollapsed || !selection.containsNode(hello, true);
+      const selected = selection && !selection.isCollapsed && selection.containsNode(hello, true);
+      timer.hidden = !selected;
+      if (selected && !deadline) {
+        const now = Date.now();
+        if (!Number.isFinite(Number(gameProgress.get('gameStartedAt', 0))) || Number(gameProgress.get('gameStartedAt', 0)) <= 0) gameProgress.set('gameStartedAt', now);
+        deadline = now + 30000;
+        gameProgress.set('introDeadline', deadline);
+      }
       updateTimer();
     });
     updateTimer();
